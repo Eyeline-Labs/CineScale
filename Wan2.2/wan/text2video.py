@@ -28,6 +28,41 @@ from .utils.fm_solvers import (
 from .utils.fm_solvers_unipc import FlowUniPCMultistepScheduler
 
 
+def _normalized_area_downsample(noise, target_h, target_w):
+    """Apply an orthonormal area downsampling map to white Gaussian noise."""
+    source_h, source_w = noise.shape[-2:]
+    if target_h > source_h or target_w > source_w:
+        raise ValueError(
+            "Noise reference must not be smaller than the output: "
+            f"reference latent {source_h}x{source_w}, "
+            f"target latent {target_h}x{target_w}.")
+    if (target_h, target_w) == (source_h, source_w):
+        return noise
+
+    device = noise.device
+    y_edges = torch.div(
+        torch.arange(target_h + 1, device=device) * source_h,
+        target_h,
+        rounding_mode='floor')
+    x_edges = torch.div(
+        torch.arange(target_w + 1, device=device) * source_w,
+        target_w,
+        rounding_mode='floor')
+    integral = torch.nn.functional.pad(
+        noise.cumsum(-2).cumsum(-1), (1, 0, 1, 0))
+    y0, y1 = y_edges[:-1], y_edges[1:]
+    x0, x1 = x_edges[:-1], x_edges[1:]
+    cell_sums = (
+        integral[..., y1[:, None], x1[None, :]]
+        - integral[..., y0[:, None], x1[None, :]]
+        - integral[..., y1[:, None], x0[None, :]]
+        + integral[..., y0[:, None], x0[None, :]])
+    cell_area = (
+        (y1 - y0)[:, None] * (x1 - x0)[None, :]
+    ).to(noise.dtype)
+    return cell_sums / cell_area.sqrt()
+
+
 class WanT2V:
 
     def __init__(
@@ -217,7 +252,8 @@ class WanT2V:
                  guide_scale=5.0,
                  n_prompt="",
                  seed=-1,
-                 offload_model=True):
+                 offload_model=True,
+                 noise_reference_size=None):
         r"""
         Generates video frames from text prompt using diffusion process.
 
@@ -244,6 +280,9 @@ class WanT2V:
                 Random seed for noise generation. If -1, use random seed.
             offload_model (`bool`, *optional*, defaults to True):
                 If True, offloads models to CPU during generation to save VRAM
+            noise_reference_size (`tuple[int]`, *optional*):
+                If supplied, sample seeded noise at this maximum resolution
+                and derive the output noise with normalized area downsampling.
 
         Returns:
             torch.Tensor:
@@ -257,9 +296,19 @@ class WanT2V:
         guide_scale = (guide_scale, guide_scale) if isinstance(
             guide_scale, float) else guide_scale
         F = frame_num
-        target_shape = (self.vae.model.z_dim, (F - 1) // self.vae_stride[0] + 1,
-                        size[1] // self.vae_stride[1],
-                        size[0] // self.vae_stride[2])
+        spatial_unit_h = self.vae_stride[1] * self.patch_size[1]
+        spatial_unit_w = self.vae_stride[2] * self.patch_size[2]
+        latent_h = (
+            (size[1] + spatial_unit_h - 1) // spatial_unit_h
+            * self.patch_size[1])
+        latent_w = (
+            (size[0] + spatial_unit_w - 1) // spatial_unit_w
+            * self.patch_size[2])
+        target_shape = (
+            self.vae.model.z_dim,
+            (F - 1) // self.vae_stride[0] + 1,
+            latent_h,
+            latent_w)
 
         seq_len = math.ceil((target_shape[2] * target_shape[3]) /
                             (self.patch_size[1] * self.patch_size[2]) *
@@ -283,16 +332,23 @@ class WanT2V:
             context = [t.to(self.device) for t in context]
             context_null = [t.to(self.device) for t in context_null]
 
-        noise = [
-            torch.randn(
+        noise_shape = target_shape
+        if noise_reference_size is not None:
+            noise_shape = (
                 target_shape[0],
                 target_shape[1],
-                target_shape[2],
-                target_shape[3],
-                dtype=torch.float32,
-                device=self.device,
-                generator=seed_g)
-        ]
+                noise_reference_size[1] // self.vae_stride[1],
+                noise_reference_size[0] // self.vae_stride[2],
+            )
+        initial_noise = torch.randn(
+            *noise_shape,
+            dtype=torch.float32,
+            device=self.device,
+            generator=seed_g)
+        if noise_reference_size is not None:
+            initial_noise = _normalized_area_downsample(
+                initial_noise, target_shape[2], target_shape[3])
+        noise = [initial_noise]
 
         @contextmanager
         def noop_no_sync():

@@ -167,6 +167,18 @@ def _parse_args():
         default=None,
         help="The prompt to generate the video from.")
     parser.add_argument(
+        "--negative_prompt",
+        type=str,
+        default="",
+        help="The negative prompt used for classifier-free guidance.")
+    parser.add_argument(
+        "--noise_reference_size",
+        type=str,
+        default=None,
+        choices=list(SIZE_CONFIGS.keys()),
+        help="Generate seeded noise at this resolution and derive target "
+        "noise with normalized area downsampling.")
+    parser.add_argument(
         "--use_prompt_extend",
         action="store_true",
         default=False,
@@ -423,8 +435,18 @@ def generate(args):
             sample_solver=args.sample_solver,
             sampling_steps=args.sample_steps,
             guide_scale=args.sample_guide_scale,
+            n_prompt=args.negative_prompt,
             seed=args.base_seed,
-            offload_model=args.offload_model)
+            offload_model=args.offload_model,
+            noise_reference_size=(
+                SIZE_CONFIGS[args.noise_reference_size]
+                if args.noise_reference_size is not None else None))
+        # Wan's spatial patching operates on 16-pixel units. Non-aligned
+        # requests such as 1080p are generated at the next valid height and
+        # cropped back to the exact requested dimensions for the saved MP4.
+        if rank == 0:
+            requested_width, requested_height = SIZE_CONFIGS[args.size]
+            video = video[..., :requested_height, :requested_width]
     elif "ti2v" in args.task:
         logging.info("Creating WanTI2V pipeline.")
         wan_ti2v = wan.WanTI2V(
