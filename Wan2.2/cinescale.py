@@ -693,7 +693,8 @@ def create_prompt_noise_latent(model, size, frame_num):
 
 
 def create_refinement_noise_latent(model, reference_size, target_size,
-                                   frame_num):
+                                   frame_num, noise_reference_size=None,
+                                   noise_seed=None):
     reference_width, reference_height = parse_size(reference_size)
     target_width, target_height = parse_size(target_size)
     target_area = target_width * target_height
@@ -701,21 +702,115 @@ def create_refinement_noise_latent(model, reference_size, target_size,
         reference_width, reference_height, target_area, model.vae_stride,
         model.patch_size)
     latent_frames = (frame_num - 1) // model.vae_stride[0] + 1
-    latent = torch.randn(
+    latent_shape = (
         model.vae.model.z_dim,
         latent_frames,
         latent_h,
         latent_w,
-        dtype=model.vae.dtype,
-        device=model.device)
+    )
+    if noise_reference_size is None:
+        latent = torch.randn(
+            *latent_shape,
+            dtype=model.vae.dtype,
+            device=model.device)
+        noise_metadata = {}
+    else:
+        latent, noise_metadata = create_resolution_coupled_noise(
+            model,
+            latent_shape,
+            reference_size,
+            noise_reference_size,
+            noise_seed,
+            model.vae.dtype)
     seq_len = compute_seq_len(model, latent.shape)
     decoded_height = latent_h * model.vae_stride[1]
     decoded_width = latent_w * model.vae_stride[2]
     metadata = {
         "size": f"{decoded_width}*{decoded_height}",
         "latent_shape": tuple(latent.shape),
+        **noise_metadata,
     }
     return latent, seq_len, metadata
+
+
+def normalized_area_downsample(noise, target_h, target_w):
+    """Downsample white Gaussian noise without changing its N(0, I) law.
+
+    The source is partitioned into disjoint, nearly equal rectangular cells.
+    Each output is the cell sum divided by the square root of its area. This
+    is a linear map with orthonormal rows, so iid standard Gaussian input
+    remains iid standard Gaussian output, including for non-integer ratios.
+    """
+    source_h, source_w = noise.shape[-2:]
+    if target_h > source_h or target_w > source_w:
+        raise ValueError(
+            "Coupled Gaussian noise can only be downsampled: target latent "
+            f"is {target_h}x{target_w}, reference is {source_h}x{source_w}.")
+    if (target_h, target_w) == (source_h, source_w):
+        return noise
+
+    device = noise.device
+    y_edges = torch.div(
+        torch.arange(target_h + 1, device=device) * source_h,
+        target_h,
+        rounding_mode="floor")
+    x_edges = torch.div(
+        torch.arange(target_w + 1, device=device) * source_w,
+        target_w,
+        rounding_mode="floor")
+
+    # Integral-image rectangle sums avoid a Python loop over latent cells.
+    integral = F.pad(noise.cumsum(-2).cumsum(-1), (1, 0, 1, 0))
+    y0, y1 = y_edges[:-1], y_edges[1:]
+    x0, x1 = x_edges[:-1], x_edges[1:]
+    cell_sums = (
+        integral[..., y1[:, None], x1[None, :]]
+        - integral[..., y0[:, None], x1[None, :]]
+        - integral[..., y1[:, None], x0[None, :]]
+        + integral[..., y0[:, None], x0[None, :]])
+    cell_area = (
+        (y1 - y0)[:, None] * (x1 - x0)[None, :]
+    ).to(noise.dtype)
+    return cell_sums / cell_area.sqrt()
+
+
+def create_resolution_coupled_noise(model, target_shape, aspect_size,
+                                    noise_reference_size, seed, dtype):
+    if seed is None:
+        raise ValueError("A seed is required for resolution-coupled noise.")
+    aspect_width, aspect_height = parse_size(aspect_size)
+    reference_width, reference_height = parse_size(noise_reference_size)
+    reference_h, reference_w = best_latent_size(
+        aspect_width,
+        aspect_height,
+        reference_width * reference_height,
+        model.vae_stride,
+        model.patch_size)
+    target_h, target_w = target_shape[-2:]
+    if reference_h < target_h or reference_w < target_w:
+        raise ValueError(
+            f"--noise_reference_size {noise_reference_size} produces latent "
+            f"{reference_h}x{reference_w}, smaller than target latent "
+            f"{target_h}x{target_w}.")
+
+    generator = torch.Generator(device=model.device)
+    generator.manual_seed(seed)
+    reference_noise = torch.randn(
+        *target_shape[:-2],
+        reference_h,
+        reference_w,
+        dtype=torch.float32,
+        device=model.device,
+        generator=generator)
+    target_noise = normalized_area_downsample(
+        reference_noise, target_h, target_w).to(dtype=dtype)
+    return target_noise, {
+        "noise_coupling": "normalized_area_from_reference",
+        "noise_reference_size": noise_reference_size,
+        "noise_reference_latent_shape": (
+            *target_shape[:-2], reference_h, reference_w),
+        "noise_seed": seed,
+    }
 
 
 def add_noise_to_clean_latent(clean_latent, sigma, noise):
@@ -744,11 +839,13 @@ def denoise(model,
             sample_steps,
             guide_scale,
             offload_model,
-            y=None):
+            y=None,
+            random_noise=None):
     clean_latent = clean_latent.detach().to(model.device)
     sigmas = sigmas.to(model.device) if isinstance(sigmas,
                                                    torch.Tensor) else sigmas
-    random_noise = torch.randn_like(clean_latent)
+    if random_noise is None:
+        random_noise = torch.randn_like(clean_latent)
     
     start_index = start_index_for_step_count(
         round_noise_steps,
@@ -1116,6 +1213,9 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
             ar_max_relative_x)
 
     full_restart = args.round_noise_steps == sample_steps
+    coupled_noise_seed = (
+        (args.run_seed + prompt_index) % (2**63 - 1)
+        if args.noise_reference_size is not None else None)
     video_metadata = {}
     if args.input_video is not None:
         if full_restart:
@@ -1147,7 +1247,12 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
             args.round_noise_steps, sample_steps)
         clean_latent, seq_len, resize_metadata = (
             create_refinement_noise_latent(
-                model, prompt_base_size, encode_size, frame_num))
+                model,
+                prompt_base_size,
+                encode_size,
+                frame_num,
+                noise_reference_size=args.noise_reference_size,
+                noise_seed=coupled_noise_seed))
         prompt_base_latent_cpu = None
         prompt_base_latent_shape = None
         input_resize_mode = "direct_noise"
@@ -1262,6 +1367,16 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
                 offload_model=step_offload_model,
                 y=None)
         else:
+            refinement_noise = None
+            if args.noise_reference_size is not None:
+                refinement_noise, noise_metadata = create_resolution_coupled_noise(
+                    model,
+                    tuple(final_latent.shape),
+                    prompt_base_size,
+                    args.noise_reference_size,
+                    coupled_noise_seed,
+                    final_latent.dtype)
+                metadata.update(noise_metadata)
             final_latent, start_index = denoise(
                 model=model,
                 clean_latent=final_latent,
@@ -1275,7 +1390,8 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
                 sample_steps=sample_steps,
                 guide_scale=guide_scale,
                 offload_model=step_offload_model,
-                y=None)
+                y=None,
+                random_noise=refinement_noise)
 
     if args.offload_model:  
         offload_dit_models(model)
@@ -1372,6 +1488,13 @@ def parse_args():
         default=None,
         help="Override the model variant's prompt-base resolution as "
         "width*height. Defaults to the model variant's configured base size.")
+    parser.add_argument(
+        "--noise_reference_size",
+        default=None,
+        help="Optional maximum width*height used to couple Gaussian noise "
+        "across separate resolution runs. Each run regenerates the same "
+        "seeded reference latent and applies normalized area downsampling, "
+        "preserving iid N(0,1) noise at the target resolution.")
     parser.add_argument(
         "--frame_num", type=int, default=None,
         help="Prompt mode frame count. In video mode, maximum input frames "
