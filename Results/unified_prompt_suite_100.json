@@ -1,0 +1,1195 @@
+{
+  "metadata": {
+    "input_evaluated_video_count": 111,
+    "selection_rule": "Removed exactly the 11 evaluated videos with the lowest IQ scores",
+    "removed_count": 11,
+    "retained_count": 100,
+    "removed_videos": [
+      {
+        "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_23.mp4",
+        "prompt": "CG game concept digital art, a grand staircase illuminated by soft, ambient lighting. The staircase is made of intricately carved stone, with each step carefully designed to lead upwards. The walls are adorned with ancient frescoes depicting mythical creatures and historical events. The ceiling features intricate stucco work, creating a sense of grandeur and mystery. A single spotlight casts a warm glow on the central balustrade, casting dramatic shadows on the surrounding walls. The staircase winds up towards a mysterious room at the top, with doors etched with ancient symbols. The overall atmosphere is dark and foreboding, adding to the intrigue. Low-angle view, medium shot focusing on the central section of the staircase.",
+        "IQ": 27.415187441069506
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_19.mp4",
+        "prompt": "CG game concept digital art, a bustling cafeteria filled with students and teachers. Soft lighting casts warm hues over the wooden tables and chairs. Students are gathered at various stations, some working on laptops, others chatting animatedly. Teachers oversee the room, their expressions filled with patience and concern. The cafeteria has a cozy, inviting atmosphere with pastel-colored walls and soft green plants decorating the corners. A mix of old and new school supplies are scattered around, creating a lively and vibrant environment. The camera moves from a wide shot capturing the entire cafeteria, zooming in to focus on a student engrossed in their work, then switching to a teacher guiding a group of students. The background features blurred images of students walking in and out, adding to the sense of life within the space. Darkwood table and chairs, soft pastel walls, and gentle lighting. Low-angle view, medium shot of the bustling cafeteria scene.",
+        "IQ": 33.30582829179435
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b_batch_2/Indoor_swimming_pool_scene_cap.mp4",
+        "prompt": "Indoor swimming pool scene captured in vibrant watercolor style, showcasing a sleek and modern indoor pool surrounded by soft, pastel-colored walls. The water is crystal clear, reflecting the colorful tiles and patterns on the floor. A young girl with wavy blonde hair, wearing a bright yellow swim cap and goggles, gracefully swims across the pool, her body perfectly streamlined. She has a serene and joyful expression, her arms and legs moving in perfect synchronization. The lighting is soft and warm, casting gentle shadows on the edges of the pool. The background features subtle, intricate designs painted on the ceiling and walls, adding depth and beauty to the scene. The pool equipment, including lanes and floats, is clearly visible. The overall atmosphere is calm and inviting, suitable for both relaxation and exercise. Soft and fluid camera movements, capturing the girl's every move and the reflections on the water surface. High-definition watercolor digital painting style. Full-length room interior shot.",
+        "IQ": 38.77810537404027
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b/A_person_is_playing_a_video_ga.mp4",
+        "prompt": "A person is playing a video game on a large gaming console, sitting comfortably in a reclining chair. The person has short messy brown hair and is wearing a casual t-shirt and jeans. They are focused intently on the screen, occasionally pausing to adjust the controller. The console is positioned in front of them, with various game logos and colorful buttons visible. The background is a dark room with dim lighting, casting shadows on the person's face and console. The person's hands grip the controller tightly, fingers moving rapidly over the buttons. Ambient sounds of the game play can be heard in the background. The scene captures the intensity and excitement of gaming. Medium shot, close-up of hands and controller.",
+        "IQ": 47.704461590997106
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b/Nighttime_busy_freeway_scene.mp4",
+        "prompt": "Nighttime busy freeway scene, illuminated by city lights and headlights, with cars zipping past each other in constant motion. The skyline in the background is faintly visible, with tall buildings casting long shadows. The road surface is dimly lit, with occasional streetlights providing scattered illumination. Cars are of various colors and models, merging and separating as they navigate the lanes. Pedestrians and cyclists can be seen darting across the frame, their silhouettes barely discernible against the bright glare. The atmosphere is tense and fast-paced, with honking horns and flashing emergency vehicle lights adding to the chaos. The sky above is a deep indigo, dotted with stars. Wide shot capturing the entire highway, focusing on the traffic flow and the bustling activity.",
+        "IQ": 48.1478508258688
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_13.mp4",
+        "prompt": "CG game concept digital art, an orange chair placed in a dimly lit, rustic room. The chair has worn wooden legs and a weathered, orange fabric seat. The room features old bookshelves, cobwebbed corners, and scattered antique items. Soft, warm lighting casts gentle shadows. The chair stands in the center, slightly tilted backward, as if someone has just sat down. The overall scene exudes a sense of nostalgia and history. Low-angle, medium shot, character-eye level close-up.",
+        "IQ": 53.00560668419148
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_06.mp4",
+        "prompt": "CG game concept digital art, a sleek black cat with piercing green eyes, standing on a rocky cliff overlooking a misty valley at sunset. The cat's fur is glossy and slightly tousled, with a hint of dew on its paws from the evening dew. It has a regal posture, tail flicking slightly as it surveys the surroundings. The rocky cliffs are rugged and weathered, with small streams trickling down their faces. The valley below is shrouded in dense fog, adding to the ethereal atmosphere. The sky is a soft blend of oranges and purples, reflecting the fading sunlight. The overall scene is dark and dramatic, with a sense of mystery. Low-angle, high-resolution view.",
+        "IQ": 57.37462273959456
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_21.mp4",
+        "prompt": "CG game concept digital art, a dimly lit laboratory filled with advanced machinery and equipment. The walls are lined with shelves holding various scientific instruments and books. A large microscope sits on a nearby table, with a slide under the lens. The air is thick with the scent of chemicals and burning substances. Dr. Frankencastle, a tall man with slicked-back black hair and a stern expression, stands at the center of the room, examining a specimen under the microscope. He wears a lab coat with the company logo, and his hands are covered in grease. The floor is covered in a thin layer of dust, and there are scattered papers and notes around the room. The lighting is harsh and focused, highlighting every detail. The background features a distant silhouette of a city skyline. Low-angle, close-up view.",
+        "IQ": 58.08861002428778
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_game_concept_digital_art_a_03.mp4",
+        "prompt": "CG game concept digital art, a detailed close-up scene of a person sitting at a small wooden table, focused on their hands. The person has neatly trimmed fingernails and toenails, wearing comfortable casual clothes. They are sitting cross-legged, with one leg crossed over the other, holding a pair of clippers in their dominant hand. Their other hand gently holds a bowl of nail clippings and polish. The lighting is soft and warm, casting shadows that accentuate the textures of the table and the person's skin. Behind them, a rustic wooden wall with intricate carvings adds depth to the scene. A small window lets in gentle sunlight, creating a serene atmosphere. Darker tones in the background suggest the room is enclosed, adding a sense of privacy. Low-angle view, focusing on the person's hands and the meticulous detail of the task.",
+        "IQ": 59.32368285080482
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b/A_vintage_wooden_desk_clock_wi.mp4",
+        "prompt": "A vintage wooden desk clock with intricate carvings sits atop a wooden desk in a cozy living room. The room is dimly lit, with soft shadows dancing across the floor. A backpack, adorned with colorful patches and straps, rests beside the clock, its handles slightly worn from frequent use. The backdrop is a rustic wall adorned with old family photos and faded maps. The scene captures a sense of nostalgia and adventure. Soft ambient lighting enhances the atmosphere. Medium shot, side view.",
+        "IQ": 60.518176769388134
+      },
+      {
+        "video_path": "CineScale/vbench_videos_1_3b/CG_fantasy_digital_art_a_corg.mp4",
+        "prompt": "CG fantasy digital art, a corgi's head depicted as an explosion of a nebula. The corgi's face is rendered in vibrant colors, with swirling nebula-like patterns surrounding each feature. The eyes glow with an ethereal light, and the nose and whiskers form intricate star formations. The fur transforms into a cosmic landscape, with swirling galaxies and shooting stars. The background is a deep, indigo void dotted with tiny stars. Soft lighting casts a gentle glow, creating a dreamy atmosphere. The corgi stands alone in the vastness of space, with the nebula exploding outward from its head. The scene is filled with vibrant hues of blue, purple, and gold. Low-angle, wide-shot view.",
+        "IQ": 61.357685878359035
+      }
+    ]
+  },
+  "aggregate_scores": {
+    "SC": {
+      "overall": 0.972393009226237,
+      "per_video_mean": 0.972393009226237,
+      "count": 100
+    },
+    "BC": {
+      "overall": 0.9768218122209821,
+      "per_video_mean": 0.9768218122209821,
+      "count": 100
+    },
+    "TF": {
+      "overall": 0.9787808482600194,
+      "per_video_mean": 0.9787808482600194,
+      "count": 100
+    },
+    "AQ": {
+      "overall": 0.649484406709671,
+      "per_video_mean": 0.649484406709671,
+      "count": 100
+    },
+    "IQ": {
+      "overall": 0.7217437141549997,
+      "per_video_mean": 72.17437141549998,
+      "count": 100
+    }
+  },
+  "five_metric_average": 0.8598447581143818,
+  "videos": [
+    {
+      "prompt": "3D model of a 1800s Victorian house, standing tall and grand amidst a lush green garden. The house features a slate roof with intricate chimney pots and ornate bay windows. It has a symmetrical facade with columns supporting a portico entrance. The exterior is painted a deep burgundy color with golden accents. The windows are adorned with intricate ironwork and stained glass depicting floral patterns. Ivy climbs up the walls, intertwining with ivy-covered railings. A cobblestone path leads to the front door, lined with flower boxes filled with vibrant flowers. Inside, the foyer opens to a spacious living room with high ceilings, ornate chandeliers hanging from the ceiling, and richly carved wooden floors. The walls are adorned with oil paintings of historical figures and landscapes. A grand staircase with marble railings rises to the second floor, leading to bedrooms and a library. The house stands proudly in the midst of well-tended gardens, with a small pond and a statue of a knight guarding the entrance. The overall scene exudes elegance and charm, capturing the essence of the Victorian era. Medium shot interior view with focus on the grand foyer and detailed architectural elements.",
+      "video_path": "CineScale/vbench_videos_1_3b/3D_model_of_a_1800s_Victorian.mp4",
+      "scores": {
+        "SC": 0.992409711437566,
+        "BC": 0.9921351841517857,
+        "TF": 0.9744823212717094,
+        "AQ": 0.6466594338417053,
+        "IQ": 76.19002454034214
+      }
+    },
+    {
+      "prompt": "A憨态可掬的大熊猫坐在巴黎一家咖啡馆里，优雅地啜饮着一杯拿铁咖啡。熊猫皮毛黑白分明，眼睛圆溜溜的，嘴角带着一抹温柔的微笑。它穿着一件淡蓝色的马甲，显得既可爱又正式。背景是一个装饰精美的室内场景，木质桌椅，复古风格的吊灯，以及一些精致的花卉装饰。镜头从熊猫侧面开始，逐渐进行一个轻微的向上倾斜，捕捉到熊猫专注而满足的表情。整个画面充满温馨与和谐的气息，带有浓郁的法式风情。巴黎的天空透过窗户洒进温暖的阳光，营造出一种浪漫而宁静的氛围。中景半身特写镜头。",
+      "video_path": "CineScale/vbench_videos_1_3b/A.mp4",
+      "scores": {
+        "SC": 0.971269608608314,
+        "BC": 0.9869646344866071,
+        "TF": 0.9760606971441531,
+        "AQ": 0.6410759091377258,
+        "IQ": 61.38456068367794
+      }
+    },
+    {
+      "prompt": "A憨态可掬的大熊猫站在冲浪板上，脚下的波浪在日落的余晖下闪烁着金色光芒。大熊猫身披淡蓝色的冲浪服，毛发闪耀着阳光的光辉。它微微仰头，目光坚定地望着远方的海平线，眼神中透露出对未知世界的渴望与探索。背景是广阔无垠的蔚蓝海洋，夕阳的余晖将天际染成了一片金红色，海面上泛起层层金色的涟漪。摄影师手持长焦镜头，捕捉到了这一瞬间，镜头随着大熊猫的移动而轻微晃动，营造出一种动态感和真实感。全景视角下，大海、落日与大熊猫形成完美的视觉对比，呈现出一幅充满生命力的画面。",
+      "video_path": "CineScale/vbench_videos_1_3b/A_02.mp4",
+      "scores": {
+        "SC": 0.9861193693109921,
+        "BC": 0.9893973214285714,
+        "TF": 0.9733712196350097,
+        "AQ": 0.6865128874778748,
+        "IQ": 67.75186301921975
+      }
+    },
+    {
+      "prompt": "A blue ceramic bowl sits on a rustic wooden table in a cozy kitchen. The bowl is filled with fresh strawberries and whipped cream, creating a visually appealing dessert. Soft sunlight filters through the window, casting gentle shadows and highlighting the intricate details of the bowl and its contents. The wooden table is adorned with other items such as a vase of blooming flowers and a few books, adding warmth and character to the scene. A warm ambient lighting enhances the overall atmosphere, making it perfect for a casual afternoon gathering. The kitchen walls are painted in a soft pastel color, blending seamlessly with the wooden elements. In the background, a small window frames a serene garden, bringing nature inside. The bowl is gently held by a hand, fingers delicately arranging the ingredients, showcasing a moment of preparation for a delightful meal. The scene captures a sense of tranquility and comfort, inviting viewers into a peaceful domestic environment.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_blue_ceramic_bowl_sits_on_a.mp4",
+      "scores": {
+        "SC": 0.9633037756596293,
+        "BC": 0.9822910853794643,
+        "TF": 0.9888030631869447,
+        "AQ": 0.7487150430679321,
+        "IQ": 76.1495308711611
+      }
+    },
+    {
+      "prompt": "A casual street scene captured in a vibrant urban city at dusk, featuring a young woman with a stylish backpack slung over one shoulder and a matching colored umbrella held protectively in her other hand. She wears a trendy outfit with a flowy maxi dress and sneakers, her hair tied up in a messy bun. The backdrop is a bustling cityscape with twinkling lights, towering buildings, and pedestrians hurrying past. The young woman walks confidently, her steps steady as she navigates through the evening crowds. The scene shifts to a medium shot focusing on her face, capturing her determined gaze and expressive smile. Throughout the video, there are various camera movements, including tracking shots following her as she moves through the city, and slow zoom-ins on her face and surroundings.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_casual_street_scene_captured.mp4",
+      "scores": {
+        "SC": 0.9490472291197095,
+        "BC": 0.9494890485491071,
+        "TF": 0.9611599716485716,
+        "AQ": 0.6790382862091064,
+        "IQ": 64.86279796731883
+      }
+    },
+    {
+      "prompt": "A close-up shot of a traditional Japanese bamboo-handled wooden spoon, delicately crafted with intricate patterns etched into the wood. The spoon rests on a small wooden stand with a smooth, polished surface. The background is a blurred image of a serene Japanese garden, featuring lush greenery, cherry blossom trees, and a gentle stream. Soft lighting highlights the textures and craftsmanship of the spoon. The scene exudes a sense of tranquility and simplicity. Smooth, hand-drawn cel-shaded animation style. Close-up, low-angle view.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_close-up_shot_of_a_tradition.mp4",
+      "scores": {
+        "SC": 0.9957558565906116,
+        "BC": 0.9906005859375,
+        "TF": 0.9967650920737023,
+        "AQ": 0.6724334955215454,
+        "IQ": 72.96384798247239
+      }
+    },
+    {
+      "prompt": "A confused panda student wearing a classic academic outfit, sitting at a wooden desk in a traditional classroom setting. The classroom is filled with rows of desks, each occupied by students engrossed in their textbooks. The panda has a large backpack slung over one shoulder, holding a heavy-looking calculus textbook. It squints at the chalkboard, which displays complex equations and formulas. The room is dimly lit with soft, warm lighting highlighting the panda's puzzled expression. A whiteboard marker lies discarded beside the desk. The background features neatly arranged books and scattered papers on other desks. The scene captures the panda's struggle with understanding the material, with subtle hints of motion indicating the teacher's pacing and the students' attentiveness. Soft ambient sounds of pencil scratching and occasional whispers fill the air. The overall atmosphere is one of quiet concentration and academic rigor.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_confused_panda_student_weari.mp4",
+      "scores": {
+        "SC": 0.9867544717022351,
+        "BC": 0.9882376534598214,
+        "TF": 0.9906208683462704,
+        "AQ": 0.6428770422935486,
+        "IQ": 76.36054992675781
+      }
+    },
+    {
+      "prompt": "A couple in elegant formal evening wear, the man in a tuxedo and the woman in a ball gown, holding matching bright red umbrellas. They walk hand in hand through the rain-soaked streets, their reflections shimmering in the water droplets. The lighting is soft and dramatic, highlighting the intricate details of their attire. The man has slicked-back hair and a stern expression, while the woman has flowing blonde hair and a serene smile. Their umbrellas create gentle arcs overhead, casting dappled shadows on the wet cobblestones. The background is a bustling cityscape with tall buildings and flickering streetlights. The couple pauses at a flooded intersection, the rain creating a mist around them. Aerial shot focusing on the couple's faces as they exchange meaningful glances, capturing the intensity of their moment.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_couple_in_elegant_formal_eve.mp4",
+      "scores": {
+        "SC": 0.9776516801544598,
+        "BC": 0.9558454241071429,
+        "TF": 0.9737300779305252,
+        "AQ": 0.7114588618278503,
+        "IQ": 66.93061933846309
+      }
+    },
+    {
+      "prompt": "A couple in formal evening wear, both dressed in rich jewel tones, walk hand-in-hand under an umbrella as they navigate through a heavy downpour. They stand side-by-side, their umbrellas held high, casting shadows across the wet cobblestone streets. The couple's attire exudes elegance and sophistication, with the man wearing a dark charcoal suit and the woman a shimmering emerald green gown. Their expressions convey a mix of excitement and trepidation as they face the storm together. In the background, towering buildings and ancient wooden gates create a dramatic backdrop. The scene is captured in the style of Katsushika Hokusai, with a focus on the intricate patterns and fluid lines typical of Ukiyo-e prints. The lighting is soft and ethereal, highlighting the raindrops on the wet surfaces and the reflections in the glass of nearby shops. The composition includes a low-angle shot, emphasizing the couple's determination and resilience against the elements. The overall mood is one of serenity amidst chaos, with a sense of timeless beauty. Medium shot focusing on the couple, capturing their faces and the umbrella-tipped paths leading away from the storm.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_couple_in_formal_evening_wea.mp4",
+      "scores": {
+        "SC": 0.9784236305526325,
+        "BC": 0.9664481026785714,
+        "TF": 0.9806578299578499,
+        "AQ": 0.6246349811553955,
+        "IQ": 62.72205010775862
+      }
+    },
+    {
+      "prompt": "A dramatic lightning strike illuminates the iconic Eiffel Tower against a backdrop of dark, ominous clouds in the sky. The lightning crackles and illuminates the structure, casting stark shadows and highlighting every intricate detail. Dark storm clouds swirl menacingly overhead, adding to the intense atmosphere. The Eiffel Tower stands tall and proud amidst the storm, its metal lattice frame gleaming in the electric flash. The scene captures the raw power and beauty of nature's fury, with the lightning slicing through the sky. The lightning bolt strikes the tower, sending a shockwave through the air as it leaves a trail of sparks. The image is captured from a low-angle perspective, emphasizing the grandeur and vulnerability of the tower during the storm.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_dramatic_lightning_strike_il.mp4",
+      "scores": {
+        "SC": 0.9775526055267879,
+        "BC": 0.9963553292410714,
+        "TF": 0.9851171858170453,
+        "AQ": 0.6906121969223022,
+        "IQ": 67.44628972020642
+      }
+    },
+    {
+      "prompt": "A futuristic robot dancer with metallic blue skin and glowing red eyes stands in the center of a sleek, neon-lit dance floor. The robot's body is sleek and angular, with multiple joints allowing for fluid, precise movements. It wears a black bodysuit adorned with intricate silver patterns, designed to enhance its mechanical appearance. The robot holds a set of robotic arms, each equipped with small lights that pulse rhythmically. It begins by stepping forward with its left leg, then smoothly pivoting to face the audience. As it dances, it executes complex moves, including flips and twirls, with each movement accentuated by the glow of its eyes and the shimmer of its metallic surface. The background features a futuristic cityscape with towering skyscrapers and holographic advertisements, illuminated by bright, swirling lights. The scene captures the dynamic energy and technological sophistication of the robot's performance. High-definition, fast-paced action shot from various angles, including side views and close-ups of the robot's intricate movements.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_futuristic_robot_dancer_with.mp4",
+      "scores": {
+        "SC": 0.932791704578059,
+        "BC": 0.9410487583705357,
+        "TF": 0.9550187727984261,
+        "AQ": 0.6774261593818665,
+        "IQ": 63.989561278244544
+      }
+    },
+    {
+      "prompt": "A gentle cow standing gracefully in a lush green field. The cow has a creamy white coat with distinct brown spots evenly distributed across its body. It lifts its head to gaze at the camera with a curious and content expression. The cow's tail swishes lazily as it grazes on tender grass. The background showcases vibrant flowers and a clear blue sky dotted with fluffy white clouds. Soft pastel colors and warm lighting create a serene atmosphere. Low-angle shot from the side, medium shot focusing on the cow's full body.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_gentle_cow_standing_graceful.mp4",
+      "scores": {
+        "SC": 0.992894746363163,
+        "BC": 0.9935128348214286,
+        "TF": 0.9925048617755665,
+        "AQ": 0.638180673122406,
+        "IQ": 75.09871042185816
+      }
+    },
+    {
+      "prompt": "A joyful fuzzy panda playing a small electric guitar near a cozy campfire. The panda has bright green fur and twinkling blue eyes, surrounded by a warm glow from the flames. In the background, majestic snow mountains with soft, fluffy clouds contrast against a clear, starry night sky. The campfire creates a soft, flickering light, casting shadows on the snow-covered ground. The panda is positioned between the fire and the mountains, its arms gracefully moving as it strums the guitar. The scene is captured with a low-angle shot, emphasizing the serene atmosphere and the lively interaction between the panda and the campfire. Snowflakes gently fall, adding a touch of winter magic. Warm ambient lighting enhances the overall mood.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_joyful_fuzzy_panda_playing_a.mp4",
+      "scores": {
+        "SC": 0.978892265685967,
+        "BC": 0.9842703683035714,
+        "TF": 0.9868111825456807,
+        "AQ": 0.655684769153595,
+        "IQ": 65.05576955861059
+      }
+    },
+    {
+      "prompt": "A laptop and a remote control sitting on a wooden desk in a modern living room. The laptop is a sleek black model with a matte finish, displaying a serene desktop wallpaper featuring a gradient of soft blues and purples. The remote control is a classic rectangular design with rounded edges, emitting a subtle glow from its LED indicators. The laptop lid is slightly open, revealing a clean desktop with minimal clutter, and a cup of coffee sits on the edge of the desk, adding a touch of warmth. The remote control is placed neatly beside the laptop, within easy reach. Soft ambient lighting filters through a large window, casting a warm glow over the scene. The room is decorated with minimalist decor, including a few plants and a vase of fresh flowers. The couple in the room are having a casual conversation, with the man occasionally adjusting the volume on the laptop and the woman taking notes. The background is a blurred view of a bustling cityscape outside the window. Contemporary style photo. Medium shot half-body portrait setup.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_laptop_and_a_remote_control.mp4",
+      "scores": {
+        "SC": 0.9954280289156097,
+        "BC": 0.9969831194196429,
+        "TF": 0.9930599324843463,
+        "AQ": 0.4861115515232086,
+        "IQ": 73.90110436801253
+      }
+    },
+    {
+      "prompt": "A leisurely boat sailing along the Seine River, under the iconic silhouette of the Eiffel Tower in the background. The scene captures the beauty of Paris at sunset, as seen through the eyes of Katsushika Hokusai. In the style of Ukiyo-e, this painting features a calm water surface with ripples reflecting the city lights. The boat is a traditional French bateau-mouche, painted in warm tones with subtle gold accents. The passengers are enjoying the view, with a mix of tourists and locals, all smiling and waving. The Eiffel Tower stands tall, its iron lattice structure illuminated by soft, warm light. The background is a vibrant blend of Parisian street scenes, including cafes, shops, and pedestrians. The overall composition is balanced and serene, with gentle curves and soft shadows. The scene is captured in a medium shot, focusing on the boat and the iconic landmarks, emphasizing the tranquil yet dynamic atmosphere of the Seine River at twilight.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_leisurely_boat_sailing_along.mp4",
+      "scores": {
+        "SC": 0.9860899065222059,
+        "BC": 0.9921875,
+        "TF": 0.9819223983615053,
+        "AQ": 0.7849143147468567,
+        "IQ": 76.88444966283338
+      }
+    },
+    {
+      "prompt": "A leisurely boat sailing along the picturesque Seine River, the iconic Eiffel Tower towering in the misty background. The camera captures every detail in super slow motion, showcasing the calm waters, ripples, and reflections on the surface. The boat is adorned with subtle French flags, its wooden hull gleaming in the sunlight. Passengers, including a young couple holding hands, a group of tourists taking photos, and a lone artist painting the serene scene, all appear content and at peace. The background gradually fades from blurred city lights to a crisp, clear night sky dotted with twinkling stars. The entire scene is bathed in a warm golden hue, creating a dreamlike atmosphere. Super slow motion, capturing every moment of tranquility and beauty. Medium shot, focusing on the passengers and the riverbank.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_leisurely_boat_sailing_along_02.mp4",
+      "scores": {
+        "SC": 0.9886974447539875,
+        "BC": 0.9925362723214286,
+        "TF": 0.9835551561093798,
+        "AQ": 0.7555956244468689,
+        "IQ": 75.51088583058325
+      }
+    },
+    {
+      "prompt": "A leisurely boat sailing along the serene Seine River, with the iconic Eiffel Tower standing majestically in the background. The boat gently sways as if carried by the gentle current, creating a soothing yet dreamlike atmosphere. The camera captures this tranquil scene with an intense shaking effect, emphasizing the movement and adding a sense of motion and fluidity. The background is filled with blurred reflections of the river and the Eiffel Tower, giving a cinematic feel to the shot. Soft lighting illuminates the water, casting gentle shadows and highlighting the wooden deck of the boat. The boat is adorned with colorful French flags, adding a touch of national charm. The passenger aboard the boat is a young French woman, with wavy blonde hair cascading down her shoulders. She wears a flowing white blouse and a denim skirt, perfectly matching the summer ambiance. She holds a bouquet of wildflowers, her eyes fixed on the distant Eiffel Tower, exuding a sense of tranquility and wonder. The camera slowly pans across the boat, capturing the subtle movements of the passengers and the rhythmic swaying of the vessel. The intensity of the shaking effect is heightened near the Eiffel Tower, creating a mesmerizing visual experience.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_leisurely_boat_sailing_along_03.mp4",
+      "scores": {
+        "SC": 0.9719276438866343,
+        "BC": 0.9652273995535714,
+        "TF": 0.9740361643772499,
+        "AQ": 0.732664942741394,
+        "IQ": 77.02218917320515
+      }
+    },
+    {
+      "prompt": "A person in a casual summer attire, wearing sunglasses and a straw hat, is gently petting a fluffy golden retriever puppy with big brown eyes. The puppy has a wagging tail and is rolling on its back, exposing its soft belly. The person has a warm smile and a gentle touch as they scratch behind the ears. The scene takes place in a lush green backyard with tall grass and blooming wildflowers. Soft sunlight filters through the leaves, casting dappled shadows on the ground. The person is positioned slightly to the left of center, looking directly at the camera, while the puppy occupies most of the frame, showcasing its playful and adorable nature. The background features a few scattered garden tools and a wooden fence. The overall environment exudes a relaxed and joyful atmosphere. Cinematic lighting with warm tones and a shallow depth of field to highlight the interaction between the person and the puppy. Wide shot, slightly tilted view.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_person_in_a_casual_summer_at.mp4",
+      "scores": {
+        "SC": 0.9482694236295564,
+        "BC": 0.9827096121651786,
+        "TF": 0.9719816806269627,
+        "AQ": 0.5948734283447266,
+        "IQ": 71.09684437718884
+      }
+    },
+    {
+      "prompt": "A person is engrossed in a chess game, their fingers dancing across the worn wooden chessboard as they strategize with precision. The individual wears a simple black t-shirt and jeans, with messy brown hair framing their face. They sit at a rustic wooden table, illuminated by a soft, ambient light casting shadows on the surrounding area. The background showcases an old, cluttered room filled with various chess pieces scattered about, adding depth and authenticity to the scene. The camera captures the player from a low angle, focusing on their focused expression and subtle hand gestures, emphasizing the intricate nature of the game. The overall atmosphere is one of intellectual challenge and camaraderie.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_person_is_engrossed_in_a_che.mp4",
+      "scores": {
+        "SC": 0.9909429901412555,
+        "BC": 0.9912458147321429,
+        "TF": 0.9936051747378181,
+        "AQ": 0.5515459775924683,
+        "IQ": 68.40923835491311
+      }
+    },
+    {
+      "prompt": "A person is roller skating down a winding city street at night. The individual wears a stylish black and silver outfit with neon accents, and a helmet adorned with small LED lights. They glide gracefully, occasionally taking quick turns and jumps. The city skyline is visible in the background, lit up by bright streetlights. The atmosphere is vibrant and energetic, with passing cars and people watching from the sidewalks. The scene captures the thrill and freedom of roller skating under the starry night sky. Medium shot focusing on the skater's expressions and movements.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_person_is_roller_skating_dow.mp4",
+      "scores": {
+        "SC": 0.9099867045879364,
+        "BC": 0.9350062779017857,
+        "TF": 0.9684612311568914,
+        "AQ": 0.6194782257080078,
+        "IQ": 65.13403833323511
+      }
+    },
+    {
+      "prompt": "A person motorcycling through a bustling city street at night. The rider is wearing a leather jacket and jeans, helmet securely fastened, with a confident and determined expression. They are riding a sleek black motorcycle with custom exhaust pipes and LED lights. The cityscape is filled with neon signs, tall buildings, and flashing streetlights. The rider maneuvers skillfully between traffic, occasionally glancing over their shoulder to check their surroundings. The background is a mix of dimly lit streets, towering skyscrapers, and colorful advertisements. The scene captures the thrill and intensity of urban motocross riding, with dynamic camera angles showcasing the rider's fluid movements and the vibrant energy of the city. Medium shot focusing on the rider's face and the motorcycle, tracking shots following the rider through the city, and wide shots capturing the bustling atmosphere.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_person_motorcycling_through.mp4",
+      "scores": {
+        "SC": 0.887154612158026,
+        "BC": 0.9431588309151786,
+        "TF": 0.9056822010115081,
+        "AQ": 0.6363962292671204,
+        "IQ": 66.1857611557533
+      }
+    },
+    {
+      "prompt": "A person reading a book in a cozy library setting. The individual is dressed in a comfortable sweater and jeans, holding a leather-bound novel with golden edges. They have shoulder-length brown hair and expressive eyes, focusing intently on the page. The library interior is dimly lit with soft, warm lighting, casting gentle shadows across the room. Books are neatly arranged on shelves along the walls, and a small table with a cup of steaming tea sits beside them. The person is seated on a plush armchair, their posture relaxed but engaged. The background features intricate wooden paneling and old-fashioned decorative elements. Soft ambient sounds of rustling pages and occasional bird chirps enhance the atmosphere. Medium shot, side profile view.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_person_reading_a_book_in_a_c.mp4",
+      "scores": {
+        "SC": 0.9934223634856088,
+        "BC": 0.9958583286830357,
+        "TF": 0.994647276167776,
+        "AQ": 0.6074563264846802,
+        "IQ": 69.46992913607893
+      }
+    },
+    {
+      "prompt": "A picturesque coastal beach during the spring season, where gentle waves lap softly against the sandy shore. The scene captures a steady and smooth perspective, showcasing the serene beauty of nature. The beach is adorned with vibrant wildflowers and lush greenery. The sky is a clear blue, with fluffy white clouds drifting lazily across the heavens. A family of three is seen walking along the shoreline, the father holding his child, while the mother carries a picnic basket. They pause to admire the breathtaking scenery, their expressions filled with joy and contentment. The camera moves steadily, capturing the dynamics of the family and the peaceful ambiance of the moment. The sun sets behind them, casting a warm golden glow over the scene. The overall atmosphere is calm and inviting, perfect for a leisurely stroll. Soft and natural lighting enhances the mood, highlighting the textures and colors of the landscape.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_picturesque_coastal_beach_du.mp4",
+      "scores": {
+        "SC": 0.9929738619497844,
+        "BC": 0.97930908203125,
+        "TF": 0.9729667326983283,
+        "AQ": 0.7523952126502991,
+        "IQ": 76.54576163456358
+      }
+    },
+    {
+      "prompt": "A potted plant standing tall in a corner of a modern living room. The plant is a vibrant green succulent with small, spiky leaves. It sits gracefully in a clear glass pot with a minimalist design, placed on a wooden stand. The room has a contemporary color palette with neutral tones, featuring a sleek white sofa and a black leather armchair. Soft sunlight filters through sheer curtains, casting gentle shadows. The background includes a subtle pattern of geometric shapes painted on the walls. A vase of dried flowers rests on a nearby table, adding a touch of elegance. The potted plant stands proud, its leaves swaying gently with the soft breeze from the open window. The scene captures a moment of calm and tranquility. Mid-shot, side profile view.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_potted_plant_standing_tall_i.mp4",
+      "scores": {
+        "SC": 0.9959433504513332,
+        "BC": 0.9920479910714286,
+        "TF": 0.9905228409112669,
+        "AQ": 0.5397598147392273,
+        "IQ": 73.5954897650357
+      }
+    },
+    {
+      "prompt": "A simple yet elegant mug filled with steaming hot tea, set upon a rustic wooden table. The mug has a smooth, matte finish with subtle grain patterns. It's held by a skilled tea artist with practiced elegance, pouring a perfect cup for a discerning customer. The customer sits across from the artist, dressed in a stylish black turtleneck and jeans, with a warm smile. The wooden table is cluttered with various teaware items, creating a cozy ambiance. Soft, ambient lighting casts a gentle glow, highlighting the intricate details of the surroundings. The background is a serene, natural landscape, with rolling hills and a clear blue sky. Cinematic shot, showcasing the interaction between the artist and the customer, including close-ups of their expressions and detailed shots of the tea preparation process. Low-angle shot, capturing the height difference between the two, emphasizing the sense of connection and respect.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_simple_yet_elegant_mug_fille.mp4",
+      "scores": {
+        "SC": 0.9586311876773834,
+        "BC": 0.9654889787946429,
+        "TF": 0.9874950362186806,
+        "AQ": 0.6570645570755005,
+        "IQ": 72.66854937323208
+      }
+    },
+    {
+      "prompt": "A sleek black motorcycle weaving skillfully through a narrow city street corner. The rider, clad in tight leather gear, leans confidently into the turn with their helmet securely fastened. The motorcycle's tires screech lightly as it navigates the tight curve, showcasing impressive handling skills. The background features bustling traffic and illuminated buildings, adding to the dynamic atmosphere. The scene captures the essence of urban racing and adrenaline-pumping moments. Low-angle shot focusing on the rider and motorcycle, medium shot of the corner, and a wide shot of the intersection.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_sleek_black_motorcycle_weavi.mp4",
+      "scores": {
+        "SC": 0.8225937847580228,
+        "BC": 0.8945225306919643,
+        "TF": 0.9219291761809705,
+        "AQ": 0.5893244743347168,
+        "IQ": 64.82228811855974
+      }
+    },
+    {
+      "prompt": "A sleek black sports car with a racing stripe on its hood, gradually slowing down as it approaches a red traffic light. The driver, a ruggedly handsome man with short sandy-blonde hair and intense blue eyes, grips the steering wheel tightly. His expression shows determination and focus. The car's interior is modern and luxurious, with dark wood trim and high-end leather seats. The passenger seat remains empty. As the car begins to decelerate, it emits a slight humming noise from its engine. The traffic light turns red, casting a warm amber glow over the scene. The surroundings include a busy city street with bustling pedestrians and vehicles, reflecting the urban atmosphere. The camera moves from a wide shot of the car coming to a halt, then zooms in to capture the moment the car comes to a complete stop, highlighting the car's distinctive design and the driver's focused expression. The final image is a close-up of the driver's face, captured at a low angle, with the car's taillights illuminating the scene. High dynamic range lighting, cinematic lighting. Medium shot, close-up, low-angle view.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_sleek_black_sports_car_with.mp4",
+      "scores": {
+        "SC": 0.9112556938614164,
+        "BC": 0.9265659877232143,
+        "TF": 0.9383251900766411,
+        "AQ": 0.678986668586731,
+        "IQ": 70.66508575965618
+      }
+    },
+    {
+      "prompt": "A tranquil tableau of a bathroom, featuring a serene woman with flowing silver hair and gentle eyes, standing in the center of the frame. She is dressed in a modest, pastel-colored robe with soft floral patterns, and her hands are gently placed on the edge of the bathtub. The bathroom is elegantly decorated with muted green tiles and subtle lighting, casting a warm glow. Soft ambient sounds of running water can be heard in the background. The woman appears at peace, her expression serene as she observes the tranquil scene. The bathroom's surroundings include a vanity with a small sink and mirror, and a shower curtain partially drawn back, revealing a clean and pristine shower area. The backdrop is a blurred reflection of a calm, picturesque garden outside the bathroom window. Moody lighting with a hint of fog adds to the dreamy atmosphere. Wide shot of the entire bathroom interior, focusing on the woman's tranquil expression and the serene environment.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_tranquil_tableau_of_a_bathro.mp4",
+      "scores": {
+        "SC": 0.9949852462325778,
+        "BC": 0.9952566964285714,
+        "TF": 0.9960864716885136,
+        "AQ": 0.6822858452796936,
+        "IQ": 76.96130265860722
+      }
+    },
+    {
+      "prompt": "A tranquil tableau of a beautiful, handcrafted ceramic bowl. The bowl is intricately designed with swirling patterns in shades of deep blue and ivory. It sits elegantly on a polished wooden stand, which has subtle grain marks and a gentle curve. A single leaf from a nearby garden gently rests atop the bowl, adding a touch of nature's beauty. The wooden stand contrasts beautifully with the smooth ceramic, creating a harmonious visual balance. The bowl's rim is slightly curved, inviting a gentle touch. The wooden stand is made from reclaimed wood, with weathered edges and a patina that adds depth and character. The background is a soft, muted palette of pastel colors, featuring a backdrop of blooming wildflowers and a distant mountain range. The lighting is warm and soft, casting a gentle glow over the scene. The bowl reflects the warm, golden hues of the setting sun, making it seem as though it is glowing from within. The scene captures a moment of peace and serenity, with the bowl as the centerpiece. The entire tableau is captured in a medium shot, focusing on the intricate details of the bowl and the wooden stand.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_tranquil_tableau_of_a_beauti.mp4",
+      "scores": {
+        "SC": 0.9972169739859444,
+        "BC": 0.9945329938616071,
+        "TF": 0.9933615731258019,
+        "AQ": 0.6550796627998352,
+        "IQ": 76.83830234922212
+      }
+    },
+    {
+      "prompt": "A tranquil tableau of an exquisite mahogany dining table, illuminated softly by warm candlelight casting a golden glow. The table is adorned with a crisp white linen tablecloth, perfectly centered by a lush arrangement of delicate white roses and a silver vase holding a single, towering orchid. Six elegantly dressed guests sit around the table, each with a serene expression as they converse quietly. The room is filled with an air of sophistication and warmth, with soft ambient lighting highlighting the intricate carvings on the table's surface. The backdrop is a gracefully draped wallpaper with a subtle floral pattern, adding to the ambiance. The scene captures a moment of perfect harmony and elegance, with the camera slowly sweeping from one end of the table to the other, emphasizing the symmetry and beauty of the setting. Soft, fluid camera movements highlight the tranquil atmosphere, with occasional close-ups of the guests' expressions and hands as they interact. The overall mood is one of serenity and refinement, suitable for a classic American living room setting.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_tranquil_tableau_of_an_exqui.mp4",
+      "scores": {
+        "SC": 0.9958249138934272,
+        "BC": 0.9848807198660714,
+        "TF": 0.9936619894177305,
+        "AQ": 0.6871883869171143,
+        "IQ": 69.24166370260305
+      }
+    },
+    {
+      "prompt": "A tranquil tableau of the Stonehenge presented itself as an enigmatic puzzle, each colossal stone meticulously placed against the backdrop of serene tranquility. The ancient monument stands tall under a clear blue sky, with soft, golden sunlight filtering through the mist. Each stone, crafted from local bluestone and sarsen, is precisely aligned and balanced, creating a sense of harmony and balance. The landscape around it is lush and verdant, dotted with wildflowers and gently rolling hills. In the foreground, a lone figure wanders through the meadow, their silhouette framed by the majestic stones in the distance. The figure wears a flowing, earth-toned robe and carries a weathered staff, their face obscured by a veil of mystery. They stand still, lost in thought, their gaze fixed towards the heavens, capturing the timeless allure of this sacred site. The camera moves slowly across the scene, capturing the intricate patterns formed by the shadows cast by the stones, emphasizing their enduring beauty and historical significance. The lighting shifts subtly throughout the shot, highlighting the textures of the stones and the rich colors of the surrounding flora. A hazy, atmospheric haze adds depth and dimension to the scene, enhancing the mystical atmosphere. Medium shot, focusing on the central area with a wide-angle lens, conveying a sense of awe and wonder.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_tranquil_tableau_of_the_Ston.mp4",
+      "scores": {
+        "SC": 0.9929006131631988,
+        "BC": 0.9832327706473214,
+        "TF": 0.9816297549827426,
+        "AQ": 0.6595959067344666,
+        "IQ": 71.80805311531856
+      }
+    },
+    {
+      "prompt": "A vibrant person engaging in energetic aerobics at a lively fitness studio. The individual is wearing stylish athletic gear, including tight black shorts and a form-fitting white tank top, showcasing their toned physique. They have short, wavy blonde hair and expressive green eyes, radiating confidence and enthusiasm. The person is performing dynamic arm movements, pumping their arms vigorously as they jump and twist gracefully. They are surrounded by enthusiastic onlookers who clap and cheer. The background features modern, sleek studio equipment and vibrant colors. Soft, flowing lighting highlights their every move. The scene captures a high-energy atmosphere, with quick cuts showcasing various poses and expressions. Cinematic shot, dynamic camera angles, and smooth transitions. Medium shot focusing on the person during a mid-jump pose.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_vibrant_person_engaging_in_e.mp4",
+      "scores": {
+        "SC": 0.9267329137240138,
+        "BC": 0.9256853376116071,
+        "TF": 0.9374777588189817,
+        "AQ": 0.6690691709518433,
+        "IQ": 70.26208864409348
+      }
+    },
+    {
+      "prompt": "A vintage school bus slowly turning a corner on a dusty rural road at sunset. The bus is adorned with colorful retro decals and has a worn wooden dashboard. Children with backpacks and school bags are inside, some playing and others reading books. The bus driver, a stern but kind-looking man, is behind the wheel, gesturing confidently as he navigates the curve. The sun sets behind a cluster of old oak trees, casting warm golden hues over the landscape. The corner is tight, with the bus making a slight sway as it turns. The children's expressions range from curious to excited, and the bus driver's face shows determination and satisfaction. The blurred background features the rolling hills and scattered farmhouses. Warm, nostalgic cinematography style. Low-angle shot from the side, focusing on the driver and the turning bus.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_vintage_school_bus_slowly_tu.mp4",
+      "scores": {
+        "SC": 0.9499417734997613,
+        "BC": 0.9472220284598214,
+        "TF": 0.9751173617793064,
+        "AQ": 0.8076091408729553,
+        "IQ": 63.914575511011584
+      }
+    },
+    {
+      "prompt": "A vintage steam locomotive speeds down the tracks at night, casting a warm glow from its lanterns and smokestack. The train is adorned with intricate carvings and painted designs, featuring a majestic lion emblem. The locomotive is pulling several carriages filled with passengers, each carriage painted in contrasting colors. Soft moonlight filters through the windows, illuminating the faces of the passengers who are either reading or enjoying a moment of quiet reflection. The conductor stands at the front, waving his hand as the train accelerates, creating a sense of urgency and excitement. The tracks are lined with towering old trees and winding paths, their shadows dancing across the landscape. The sky above is a deep indigo, dotted with twinkling stars. The entire scene is captured in a sweeping panoramic shot, emphasizing the grandeur and movement of the train. Nighttime urban backdrop with a hint of nostalgia.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_vintage_steam_locomotive_spe.mp4",
+      "scores": {
+        "SC": 0.9862828126975468,
+        "BC": 0.9829537527901786,
+        "TF": 0.9713619325675217,
+        "AQ": 0.8191783428192139,
+        "IQ": 65.1406636731378
+      }
+    },
+    {
+      "prompt": "A vintage wooden suitcase with polished wood grain and brass handles stands beside a delicate ceramic vase filled with fading flowers. The suitcase has a worn leather strap and a small lock with a tarnished key. The vase has intricate designs etched into its surface, with a few petals still intact. The suitcase is open, revealing neatly folded clothes inside. The vase is placed on a small wooden table, surrounded by scattered papers and a few forgotten books. The overall scene is dimly lit, with soft shadows adding depth to the space. A soft, warm ambient light filters through a cracked window. The couple sits nearby, engrossed in a conversation, their faces illuminated by the gentle glow. Soft jazz music plays in the background, enhancing the cozy atmosphere. Medium shot of the suitcase and vase from a slightly elevated angle, capturing the textures and details.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_vintage_wooden_suitcase_with.mp4",
+      "scores": {
+        "SC": 0.9942427543657166,
+        "BC": 0.9910452706473214,
+        "TF": 0.9919706765343161,
+        "AQ": 0.6972401142120361,
+        "IQ": 72.90516767830684
+      }
+    },
+    {
+      "prompt": "A whimsical animated short film, featuring a gentle brown cow and a majestic gray elephant standing together in a lush green meadow. The cow has soft, curly horns and a friendly expression, while the elephant has wrinkled skin and large, wise eyes. They are both wearing colorful cloths tied around their necks. The meadow is filled with blooming wildflowers and butterflies fluttering around them. The cow is grazing on some grass nearby, while the elephant gently blows leaves off a tree branch. In the background, a river can be seen flowing peacefully, with ducks swimming gracefully. The scene is captured in vibrant pastel colors with soft lighting, emphasizing the close bond between the two animals. The animation style is hand-drawn with smooth, fluid lines. Medium shot, side-by-side composition.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_whimsical_animated_short_fil.mp4",
+      "scores": {
+        "SC": 0.9842880719474384,
+        "BC": 0.9815325055803571,
+        "TF": 0.9831969971750297,
+        "AQ": 0.6008516550064087,
+        "IQ": 75.47110669366245
+      }
+    },
+    {
+      "prompt": "A whimsical animated short film, a playful kitten with fluffy white fur and large expressive eyes, sitting contentedly on a small pedestal fountain in a quaint garden. The kitten gently laps at the water with its paw, its whiskers twitching with satisfaction. The garden is filled with vibrant greenery and colorful flowers, the sun casting a warm golden glow over everything. Soft, gentle lighting highlights the kitten's joyful expression. The background features a subtle, dreamy haze, adding depth and atmosphere. Hand-drawn cel animation style, slow-motion footage emphasizing the fluidity of the kitten's movements as it drinks. Wide shot of the garden with the kitten in the center, then transitioning to a medium shot focusing on the kitten's face and the fountain, capturing every detail of its expression and body language.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_whimsical_animated_short_fil_02.mp4",
+      "scores": {
+        "SC": 0.9766969191176551,
+        "BC": 0.9803641183035714,
+        "TF": 0.9892000170315013,
+        "AQ": 0.6999900937080383,
+        "IQ": 73.13883630160628
+      }
+    },
+    {
+      "prompt": "A whimsical scene captured in a vibrant summer park, featuring a cheerful child holding a bright yellow frisbee in one hand and a pair of stylish black skis in the other. The child wears a colorful striped t-shirt and jeans, adorned with playful cartoon characters. They stand on a sandy path, surrounded by lush greenery and colorful flowers. The frisbee is gently tossed into the air, catching the sunlight which creates a rainbow of colors. In the background, a group of friends can be seen playing various sports, adding to the lively atmosphere. The sky is a clear blue, with fluffy white clouds drifting lazily across it. The scene transitions smoothly from wide-angle landscape to a medium shot focusing on the child and their joyful expressions, capturing the moment perfectly. Soft focus lens effect, warm daylight lighting.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_whimsical_scene_captured_in.mp4",
+      "scores": {
+        "SC": 0.9244131541677884,
+        "BC": 0.9517299107142857,
+        "TF": 0.9834551325031355,
+        "AQ": 0.5379619002342224,
+        "IQ": 76.14400929418103
+      }
+    },
+    {
+      "prompt": "A whimsical scene captured in a vibrant summer setting, featuring a cheerful hot dog vendor pushing a colorful handcart down a bustling street lined with pastel-colored buildings and flowering trees. The hot dog cart is adorned with playful balloons and signs advertising various savory delights. A sunny day with soft, golden sunlight filters through the leaves, casting dappled shadows on the cobblestone pavement. In the foreground, a young woman in a vibrant floral sundress holds a handbag intricately decorated with sequins and beads, her face lit up with excitement as she chats animatedly with a passing couple. She wears a wide smile and bounces along, balancing her bag precariously on one hand while maneuvering the cart. The background showcases diverse street vendors and passersby engaged in lively conversations, adding to the festive atmosphere. The scene captures the essence of a charming, carefree city street filled with joy and color. Soft pastel tones with gentle brushstrokes and a focus on warm, inviting lighting. Mid-shot, character in action.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_whimsical_scene_captured_in_02.mp4",
+      "scores": {
+        "SC": 0.9146578822817121,
+        "BC": 0.9583827427455357,
+        "TF": 0.9613114076502183,
+        "AQ": 0.7417550683021545,
+        "IQ": 70.18606725232354
+      }
+    },
+    {
+      "prompt": "A yellow bird perched gracefully on a branch of a lush green tree in a serene forest. The bird has vibrant yellow feathers with hints of orange, its wings spread slightly as it takes in its surroundings. It has clear, expressive eyes and a curved beak. The forest is filled with tall trees, vibrant flowers, and chirping birds. Soft sunlight filters through the leaves, casting dappled shadows on the ground. The bird relaxes, preening its feathers and occasionally fluttering its wings. The scene is captured in a natural, ambient lighting with a warm golden hue. Background music adds a soothing ambiance. Medium shot focusing on the bird's face and body.",
+      "video_path": "CineScale/vbench_videos_1_3b/A_yellow_bird_perched_graceful.mp4",
+      "scores": {
+        "SC": 0.9539893035377774,
+        "BC": 0.9735804966517857,
+        "TF": 0.9849400697969923,
+        "AQ": 0.6606010794639587,
+        "IQ": 75.13536939949825
+      }
+    },
+    {
+      "prompt": "Action-packed scene from a sports documentary, a strong male athlete grappling with his opponent on a well-lit indoor wrestling mat. The athlete has muscular build, short dark hair, and intense green eyes. His opponent is equally fit, with short blonde hair and piercing blue eyes. Both athletes wear traditional wrestling attire, including knee pads, gloves, and headgear. The atmosphere is electric, filled with sweat and determination. The referee stands at the corner, signaling the start of the match. The wrestling mat is covered with intricate patterns, adding to the visual appeal. The background features a wooden ring with faded team logos on each side. The camera captures various angles, focusing on the dynamic interaction between the wrestlers, showcasing their powerful movements and fluid wrestling techniques. Mid-shot, full-body wrestling action sequence.",
+      "video_path": "CineScale/vbench_videos_1_3b/Action-packed_scene_from_a_spo.mp4",
+      "scores": {
+        "SC": 0.9456950010997909,
+        "BC": 0.9145071847098214,
+        "TF": 0.9386513878317441,
+        "AQ": 0.5781924724578857,
+        "IQ": 77.03689996127424
+      }
+    },
+    {
+      "prompt": "Amusement park themed cinematic video, vibrant neon lights flickering overhead, colorful roller coasters winding through lush greenery. A group of young people, dressed in vibrant summer attire, laughing and posing for pictures. One child is wearing a Mickey Mouse costume, holding a small red balloon. Another wears a superhero outfit, ready to jump on the slide. The amusement park rides include a Ferris wheel, roller coaster, and bumper cars. The sun sets behind the park, casting a warm golden glow. The background features bustling crowds, vendors selling cotton candy and cotton candy machines. The mood is joyful and lively. Wide shots of the entire amusement park, mid-shot of the children on the roller coaster, and close-ups of the smiling faces. Cinematic lighting, slow-motion sequences, and aerial shots.",
+      "video_path": "CineScale/vbench_videos_1_3b/Amusement_park_themed_cinemati.mp4",
+      "scores": {
+        "SC": 0.9521827122994831,
+        "BC": 0.9334716796875,
+        "TF": 0.9498266107895795,
+        "AQ": 0.6793251037597656,
+        "IQ": 75.95281351023706
+      }
+    },
+    {
+      "prompt": "An aerial perspective video showcasing an airplane taking off from an airport runway, its sleek wings slicing through the sky with dramatic lighting effects. In the foreground, a busy cityscape with towering skyscrapers and bustling streets below. The train, a vintage steam locomotive, slowly pulling into a small town station, emitting billowing smoke and steam. The train is adorned with colorful painted designs and graffiti along its sides. Both the airplane and train are prominently featured, capturing their distinct appearances and unique moments. The city skyline provides a dynamic backdrop, highlighting the contrast between modern aviation and classic rail travel. Vibrant color grading and cinematic camera movement. Wide shot of the airport and cityscape, then medium shot of the airplane, followed by a close-up of the train entering the station.",
+      "video_path": "CineScale/vbench_videos_1_3b/An_aerial_perspective_video_sh.mp4",
+      "scores": {
+        "SC": 0.9591638360704694,
+        "BC": 0.9300798688616071,
+        "TF": 0.9583771986119888,
+        "AQ": 0.6802723407745361,
+        "IQ": 76.32489987077385
+      }
+    },
+    {
+      "prompt": "An animated short film, an African elephant standing tall with its trunk raised, facing a playful bear cub sitting on the ground nearby. The elephant has a soft brown coat with subtle wrinkles, expressive large eyes, and a gentle demeanor. The bear cub is adorable, with fluffy white fur, round face, and big round eyes, showing curiosity and joy. They stand in a grassy field filled with wildflowers and scattered rocks. The background features a clear blue sky with fluffy white clouds. The scene has a lively and cheerful mood. Hand-drawn cel animation style, medium shot with the two animals at eye level.",
+      "video_path": "CineScale/vbench_videos_1_3b/An_animated_short_film_an_Afr.mp4",
+      "scores": {
+        "SC": 0.9648539626172611,
+        "BC": 0.9797450474330357,
+        "TF": 0.9821436582827101,
+        "AQ": 0.6872329711914062,
+        "IQ": 79.33828998434133
+      }
+    },
+    {
+      "prompt": "Animated style, a majestic great white shark gracefully swimming through a vast, crystal-clear oceanic environment. The shark's sleek grey skin glistens under the sunlight, with subtle blue and white patterns. It has sharp, pointed fins and a powerful tail fin propelling it forward. The water around the shark is calm, with schools of colorful fish darting past. The background features a horizon line with a hint of a distant island on the right side. The shark swims steadily, occasionally turning its head to observe its surroundings. The animation showcases fluid movements and dynamic body language, with smooth transitions between frames. The overall scene exudes a sense of tranquility and awe-inspiring beauty.",
+      "video_path": "CineScale/vbench_videos_1_3b/Animated_style_a_majestic_gre.mp4",
+      "scores": {
+        "SC": 0.9763446907911982,
+        "BC": 0.9768415178571429,
+        "TF": 0.9873886211245668,
+        "AQ": 0.6082120537757874,
+        "IQ": 67.41580805285224
+      }
+    },
+    {
+      "prompt": "CG animated digital art, Gwen Stacy reading a classic novel in a cozy library setting, in super slow motion. She is dressed in a flowing red and black spandex costume with spider emblem on her chest, sitting on a comfortable armchair. The library walls are adorned with spider-themed posters and framed photos. The lighting is soft and warm, casting gentle shadows. Gwen's long brown hair cascades down her shoulders, and she is lost in the story, occasionally glancing at the reader next to her. The scene captures every detail of her movements, from the way she turns the pages to the subtle expression changes on her face. Super slow motion effect highlights every moment, emphasizing her focus and concentration. Background includes various bookshelves filled with comic books and other reading materials. Dark and moody color palette with subtle reflections on the book covers and glass windows. Close-up, mid-shot, and full body shots capturing the entire scene in super slow motion.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_animated_digital_art_Gwen.mp4",
+      "scores": {
+        "SC": 0.9803498153175626,
+        "BC": 0.9880022321428571,
+        "TF": 0.994399562069014,
+        "AQ": 0.641460657119751,
+        "IQ": 66.20292426799905
+      }
+    },
+    {
+      "prompt": "CG animation digital art, a majestic bird perched on a branch, diligently building a nest using twigs and leaves. The bird has vibrant plumage with iridescent feathers and piercing yellow eyes. It is carefully selecting each twig and leaf, placing them precisely to create a sturdy foundation. The background is a lush green forest with tall trees swaying gently in the breeze. Soft lighting highlights the intricate details of the bird's work. Low-angle view, medium shot focusing on the bird's focused expression and the progress of the nest-building.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_animation_digital_art_a_ma.mp4",
+      "scores": {
+        "SC": 0.9559494022812162,
+        "BC": 0.9805210658482143,
+        "TF": 0.9797744601380591,
+        "AQ": 0.6761764883995056,
+        "IQ": 74.92988691658809
+      }
+    },
+    {
+      "prompt": "CG animation digital art, a playful panda with a white belly and black and white striped fur, sitting at a small table in a cozy cafe in the heart of Paris. The cafe is adorned with vintage French decor, including wooden chairs, a chandelier, and floral wallpaper. A steaming cup of coffee sits in front of the panda, whose attention is drawn to a book on the nearby table. The panda drinks the coffee slowly, sipping and occasionally licking its paw. The scene captures the serene atmosphere of the cafe, with soft lighting and blurred reflections on the glass walls. Pan left to show the panda's reaction as it takes another sip. Detailed textures and smooth shading. Low angle shot from above, focusing on the panda's face and hand.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_animation_digital_art_a_pl.mp4",
+      "scores": {
+        "SC": 0.9902371657746178,
+        "BC": 0.9932686941964286,
+        "TF": 0.9919087194928936,
+        "AQ": 0.7559188008308411,
+        "IQ": 77.31245527596309
+      }
+    },
+    {
+      "prompt": "CG fantasy digital art, Yoda, the wise green alien, sitting gracefully on a small stool at the center of a grand, mystical stage. The stage is adorned with floating orbs and ethereal lights, casting a soft glow. Yoda holds a sleek, ancient-looking guitar, its body made of shimmering obsidian with glowing blue strings. He is dressed in flowing, patterned robes that blend seamlessly with the mystical atmosphere. His face is serene yet expressive, a mix of wisdom and joy as he strums the guitar, creating a mesmerizing melody. The background features towering, intricate tree-like structures reaching towards the sky, with wisps of fog swirling around them. The scene is bathed in a warm, golden light, adding to the magical ambiance. Close-up, medium shot, and wide shot perspectives capturing Yoda's every movement and expression.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_fantasy_digital_art_Yoda.mp4",
+      "scores": {
+        "SC": 0.975538897727217,
+        "BC": 0.9854387555803571,
+        "TF": 0.988904359293919,
+        "AQ": 0.6942459344863892,
+        "IQ": 73.68439588875606
+      }
+    },
+    {
+      "prompt": "CG fantasy landscape digital art, a vast snowy mountain range with towering peaks and deep canyons carved into the rock below. The snow-capped mountains stretch endlessly, their jagged peaks casting long shadows over the winding canyons. The canyons twist and turn dramatically, creating dramatic spatial relationships with the surrounding peaks. The snow-covered terrain glows under the twilight sky, with soft, ethereal lighting adding depth and atmosphere. The composition focuses on a mid-ground perspective, capturing the interplay between the peaks and the twisting canyons. Low-angle shots of the mountain ranges and high-angle views of the canyons. Snowflakes gently falling, creating a serene and mystical atmosphere. High-resolution textures and detailed snowflakes. Medium shot and wide shot compositions.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_fantasy_landscape_digital_a.mp4",
+      "scores": {
+        "SC": 0.9799078702926636,
+        "BC": 0.9765363420758929,
+        "TF": 0.95904541015625,
+        "AQ": 0.4507383108139038,
+        "IQ": 75.41418088715652
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a tranquil tableau featuring a serene cup resting on a polished wooden surface. The cup is made of delicate porcelain, with intricate hand-painted designs in shades of pale blue and green. It sits gracefully on a small, intricately carved wooden coaster. The wooden surface is smooth and gleaming, with subtle grain patterns. Soft, warm ambient lighting casts gentle shadows, highlighting the intricate details of the cup and the coaster. The background is a minimalist, softly textured room with hints of pastel colors, creating a peaceful and serene atmosphere. Low-angle view, medium shot focusing on the detailed cup.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a.mp4",
+      "scores": {
+        "SC": 0.9985528237053326,
+        "BC": 0.9978550502232143,
+        "TF": 0.997412206846125,
+        "AQ": 0.6129940748214722,
+        "IQ": 73.90467203074488
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a human gently petting a large, fluffy dog with soft fur and big floppy ears. The dog has a warm brown coat and sparkling amber eyes. The human has neat blonde hair and kind brown eyes, wearing a cozy sweater and jeans. They are sitting on a grassy hillside, surrounded by blooming wildflowers and tall trees. The dog leans into the touch, wagging its tail excitedly. The sun sets behind them, casting a golden glow over the scene. Background features rolling hills and distant mountains. Low-angle, wide-shot view.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_02.mp4",
+      "scores": {
+        "SC": 0.9161934639726367,
+        "BC": 0.9562813895089286,
+        "TF": 0.9756683387008368,
+        "AQ": 0.718843936920166,
+        "IQ": 67.22148355944404
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a detailed close-up scene of a person sitting at a small wooden table, focused on their hands. The person has neatly trimmed fingernails and toenails, wearing comfortable casual clothes. They are sitting cross-legged, with one leg crossed over the other, holding a pair of clippers in their dominant hand. Their other hand gently holds a bowl of nail clippings and polish. The lighting is soft and warm, casting shadows that accentuate the textures of the table and the person's skin. Behind them, a rustic wooden wall with intricate carvings adds depth to the scene. A small window lets in gentle sunlight, creating a serene atmosphere. Darker tones in the background suggest the room is enclosed, adding a sense of privacy. Low-angle view, focusing on the person's hands and the meticulous detail of the task.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_03.mp4",
+      "scores": {
+        "SC": 0.9878175812108176,
+        "BC": 0.9841047014508929,
+        "TF": 0.9946509604360543,
+        "AQ": 0.507527232170105,
+        "IQ": 72.08777697332974
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a muscular man with broad shoulders and toned legs standing in front of a rustic wooden table. He is massaging his own calf, applying firm yet gentle pressure. His face shows concentration and relief as he focuses on the task. The man has a rugged appearance, with short, messy hair and stubble. The wooden table is cluttered with various tools and items, including massage oils, towels, and books. The background is a dimly lit, cozy room with flickering candlelight and an old-fashioned fireplace. Soft ambient lighting highlights the textures of the wooden surfaces and the man's skin. Low-angle, close-up shot focusing on the man's hands and face.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_04.mp4",
+      "scores": {
+        "SC": 0.9867295995354652,
+        "BC": 0.9827532087053571,
+        "TF": 0.9940011085248461,
+        "AQ": 0.5762003064155579,
+        "IQ": 65.41292769333413
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a person sitting at a desk, counting large stacks of crisp, neatly organized bills. The person has sharp, attentive eyes, dressed in a sleek black suit with a white shirt underneath, and polished black shoes. They are sitting with their legs crossed, hands delicately placing each bill into a clear plastic bag. The background is a dimly lit, minimalist office space with subtle lighting highlighting the person's focused expression. The room is filled with towering bookshelves and a large window displaying a cloudy sky outside. Dark, moody color palette with hints of neon green and purple. Low-angle, close-up shot focusing on the person's hands and face.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_05.mp4",
+      "scores": {
+        "SC": 0.97440952701228,
+        "BC": 0.96954345703125,
+        "TF": 0.991804183698168,
+        "AQ": 0.48674872517585754,
+        "IQ": 72.47271675899111
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a majestic giraffe standing tall in a vast savannah landscape. The giraffe has a sleek, grey-brown coat with distinctive black stripes and a vibrant orange neck. It has a long, slender neck adorned with a few spots, and its legs are muscular and long, ending in hooves. The giraffe stands gracefully, with its head held high, surveying the horizon. It has a curious expression, as if observing something far off. The background is a lush green savannah dotted with acacia trees and wildflowers, with a warm sunset casting golden hues across the sky. The scene is set during midday, with a hint of a breeze rustling through the leaves. The overall environment is vibrant and alive. Low-angle view, focusing on the giraffe's profile.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_07.mp4",
+      "scores": {
+        "SC": 0.9934928332056318,
+        "BC": 0.99285888671875,
+        "TF": 0.9797762758591596,
+        "AQ": 0.6921458840370178,
+        "IQ": 76.11640404010642
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a large wooden baseball bat standing upright against a rustic wooden fence. The bat has deep grooves and knots, with a weathered finish. It is positioned near a small creek, casting shadows across the ground. The fence surrounding the area is made of split logs, with wildflowers and moss growing between the slats. The sky is a soft twilight hue, with a few stars beginning to appear. The overall scene is dimly lit, adding to the mysterious atmosphere. Low-angle view, focusing on the bat, emphasizing its rugged texture and natural surroundings.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_08.mp4",
+      "scores": {
+        "SC": 0.9950165865676743,
+        "BC": 0.9921177455357143,
+        "TF": 0.9892682094199985,
+        "AQ": 0.543976366519928,
+        "IQ": 67.96283669307314
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a large tennis racket with a sleek, modern design. The handle is made of polished carbon fiber, and the strings are tensioned tightly, ready for play. The racket has a matte black finish with subtle metallic accents. It stands alone in a dimly lit room filled with other sports equipment, such as basketball hoops, soccer balls, and boxing gloves. The background features a neutral color palette with hints of natural light filtering through. Low-angle view, close-up shot focusing on the detail and texture of the racket.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_09.mp4",
+      "scores": {
+        "SC": 0.9944978484085628,
+        "BC": 0.9948992047991071,
+        "TF": 0.9952055080264223,
+        "AQ": 0.49779003858566284,
+        "IQ": 65.00529703600654
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a large dining table covered with a white tablecloth, surrounded by sparse and elegant decorations such as a vase of flowers and a few candles. Soft lighting illuminates the scene, casting gentle shadows. The table surface is smooth and polished, with subtle texture details. A group of four people sit at the table, each with a thoughtful expression, engaged in a meaningful conversation. They wear modern attire, with diverse hairstyles and facial expressions. The background features a serene and slightly rustic room, with wooden walls and a warm fireplace in the corner. The overall scene exudes a cozy and intimate atmosphere. Low-angle view, medium shot focusing on the table and the individuals.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_10.mp4",
+      "scores": {
+        "SC": 0.9965798322643552,
+        "BC": 0.9832938058035714,
+        "TF": 0.9925880866892197,
+        "AQ": 0.6166205406188965,
+        "IQ": 73.23971478692417
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a vibrant pink bird with iridescent feathers and large, expressive eyes. It has a slender body and a long, curved beak. The bird stands on a small rock jutting out from a lush green meadow, surrounded by wildflowers and butterflies. The sky is a soft pastel shade of pink, transitioning to a deep indigo at the horizon. In the background, a waterfall cascades down a rocky cliff. The lighting is warm and golden, casting soft shadows. The bird is mid-flight, flapping its wings gracefully as it surveys its surroundings. Close-up, low-angle view.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_11.mp4",
+      "scores": {
+        "SC": 0.9669415897556713,
+        "BC": 0.9818376813616071,
+        "TF": 0.989388422872506,
+        "AQ": 0.669463038444519,
+        "IQ": 76.453207607927
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a large black bowl with intricate patterns etched onto its surface. The bowl has a slightly rough texture and a deep, matte finish. It sits on a rustic wooden table cluttered with various tools and materials. The wooden table is covered in sawdust and dust, giving it a worn appearance. The ambient lighting casts soft shadows, creating a warm and cozy atmosphere. The bowl is tilted slightly, revealing a glimpse of what might be inside. Low-angle view, focusing on the detailed patterns on the bowl.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_12.mp4",
+      "scores": {
+        "SC": 0.997818109180246,
+        "BC": 0.99554443359375,
+        "TF": 0.9900010875627107,
+        "AQ": 0.5667673349380493,
+        "IQ": 72.66519112422549
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a majestic great white shark swimming gracefully in a super slow-motion underwater scene of the vast ocean. The shark's skin is rough, greyish-white, with a texture resembling stone or wood. Its fins move with precision, creating subtle ripples in the water. The background is a deep blue with hints of green and turquoise, showcasing intricate patterns of coral and kelp. The shark swims with an imposing presence, its large eyes scanning the surroundings. The scene is set against a backdrop of serene waves and distant islands. The camera lingers on the shark's every movement, capturing each fin flick and jaw movement in exquisite detail. Low-angle, high-definition shot focusing on the shark's profile, emphasizing its powerful yet graceful form.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_14.mp4",
+      "scores": {
+        "SC": 0.9921844718711716,
+        "BC": 0.9927455357142857,
+        "TF": 0.9784238721810136,
+        "AQ": 0.6175351142883301,
+        "IQ": 72.82550390835466
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a majestic great white shark gracefully swimming through the crystal-clear waters of the ocean. The shark has sleek grey skin with subtle white spots, and its fins and tail are perfectly defined. It swims with powerful yet fluid motions, creating waves as it passes by. The water is vibrant blue, with schools of colorful fish darting around. The shark's eyes are sharp and focused, reflecting the depth and intensity of the ocean. The background features a vast, tranquil sea with distant islands and a horizon line. Low-angle, slow-motion shot focusing on the shark's journey through the ocean.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_15.mp4",
+      "scores": {
+        "SC": 0.9771267835583005,
+        "BC": 0.9744001116071429,
+        "TF": 0.9768964879653033,
+        "AQ": 0.6609567999839783,
+        "IQ": 72.61138047843144
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, an astronaut in a sleek, silver spacesuit floating weightlessly in the vast expanse of space. The astronaut has a calm, focused expression with their helmet tilted slightly. They are surrounded by stars and planets in various stages of formation, with swirling nebulae casting dramatic shadows. The astronaut reaches out a gloved hand towards a nearby asteroid, capturing it mid-flight in a net-like device. The scene is captured in ultra-slow motion, highlighting every detail of their motion and the intricate mechanics of the equipment. Distant planets and moons rotate slowly in the background, adding depth to the composition. The astronaut's suit glows softly under the ambient starlight, creating a surreal and otherworldly atmosphere. Ultra-slow motion, medium shot floating astronaut with objects in space.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_16.mp4",
+      "scores": {
+        "SC": 0.9711759250078883,
+        "BC": 0.9735456194196429,
+        "TF": 0.9797380765279134,
+        "AQ": 0.6014162302017212,
+        "IQ": 68.28838085306101
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, an astronaut in a sleek, silver spacesuit floating weightlessly in the vast expanse of space. The astronaut has a calm, focused expression with their helmet tilted slightly. They are wearing a full-face visor with a clear, unobstructed view. The background is a deep, vivid black void with tiny stars scattered throughout. The astronaut's arm is outstretched, holding a small, glowing spacecraft model. The hand is gently resting on the surface of the model, fingers slightly curved as if ready to grab it. The spaceship model is illuminated by a soft, warm light that contrasts beautifully with the dark space behind it. The astronaut's other hand is holding a small, metallic tool, almost as if they are about to make a crucial repair. The scene captures the serene yet intense atmosphere of space exploration. Low-angle, close-up shot focusing on the astronaut's face and the spacecraft model.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_17.mp4",
+      "scores": {
+        "SC": 0.9627607496721404,
+        "BC": 0.96746826171875,
+        "TF": 0.9803767578274596,
+        "AQ": 0.622925341129303,
+        "IQ": 71.92992164348733
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a cozy bathroom with a wooden vanity and a large mirror hanging on the wall. The bathroom is dimly lit with soft, warm lighting, casting gentle shadows on the tiled floor and walls. A fluffy white towel hangs from a rack near the door. In the center of the room, there is a bathtub filled with warm water, bubbles floating gently on the surface. A small sink with a brushed chrome faucet stands against the opposite wall, a toothbrush and toothpaste lying next to it. The toilet is positioned at the far end, with a toilet brush nearby. The room has a rustic and homely atmosphere, with various toiletries neatly arranged on shelves. A cat sits on the counter, looking curious and playful. The background features a blurred reflection of the bathroom door, hinting at the presence of someone inside. Dark wood floors and a warm ambient light create a tranquil and inviting environment. Low-angle view, focusing on the details of the bathroom fixtures and the cat.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_18.mp4",
+      "scores": {
+        "SC": 0.9981578120163509,
+        "BC": 0.9968523297991071,
+        "TF": 0.9971690526195601,
+        "AQ": 0.5318509340286255,
+        "IQ": 73.84813085095635
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a majestic lighthouse standing tall against a backdrop of rolling waves and a vast, starry ocean at sunset. The lighthouse is painted in a rugged, weathered grey with intricate, detailed carvings along its sides. Its light flickers softly through the fog, illuminating the sea below. The waves crash against the rocky shore, creating a rhythmic sound. A lone seagull soars overhead, casting shadows on the lighthouse. In the foreground, a small fishing boat with two fishermen, one steering and one handling the nets, approaches the lighthouse. The fishermen wear traditional fishing gear, including hats and gloves. The lighthouse keeper stands at the entrance, looking out over the sea, a lantern in hand. The keeper is a middle-aged man with salt-and-pepper hair, wearing a brown coat and khaki pants. He gazes out with wisdom and calmness. Soft, ambient sounds of the ocean accompany the scene, adding to the serene atmosphere. Low-angle, medium-shot view focusing on the lighthouse and the approaching boat.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_20.mp4",
+      "scores": {
+        "SC": 0.9797297971589225,
+        "BC": 0.9803379603794643,
+        "TF": 0.9813745984844133,
+        "AQ": 0.6176960468292236,
+        "IQ": 73.2159810559503
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a marsh landscape with reeds and water lilies floating on a calm pond. The sky is a soft gradient transitioning from light blue to lavender. Trees dot the horizon, their leaves rustling gently in the breeze. A small wooden bridge spans the pond, leading to a small island. Various amphibians and insects scurry about, adding life to the scene. The water reflects the lush greenery and vibrant colors of the sky. A lone bird perches on a nearby branch, observing the tranquil scene. The background features subtle shadows and reflections, giving depth to the image. Low-angle view, focusing on the intricate details of the marsh flora and fauna.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_game_concept_digital_art_a_22.mp4",
+      "scores": {
+        "SC": 0.9854273242609841,
+        "BC": 0.9846888950892857,
+        "TF": 0.9739071677712833,
+        "AQ": 0.631043553352356,
+        "IQ": 73.24106413742592
+      }
+    },
+    {
+      "prompt": "CG kitchen concept art, a bunch of broccoli sitting on a cutting board in a rustic wooden kitchen. The broccoli is fresh and green, with small brown spots on the leaves. The cutting board is made of dark wood with intricate grain patterns. The kitchen has exposed brick walls and vintage appliances. A chef is standing nearby, preparing another dish, wearing an apron and a cap. The background shows a small window overlooking a garden. Soft lighting highlights the textures and colors. Low-angle, medium shot of the broccoli on the cutting board.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_kitchen_concept_art_a_bunc.mp4",
+      "scores": {
+        "SC": 0.983841077557632,
+        "BC": 0.9778878348214286,
+        "TF": 0.9701271992103726,
+        "AQ": 0.6282216906547546,
+        "IQ": 76.91445738693764
+      }
+    },
+    {
+      "prompt": "CG space concept digital art, an astronaut in a sleek white spacesuit floating weightlessly in outer space. The astronaut's helmet glows softly with a green light, and they are wearing a black visor. They are facing away from the camera, looking intently at something beyond the frame. The background showcases vast, starry fields with distant planets and moons. The astronaut's suit is adorned with intricate metallic patterns and reflective surfaces. The image is captured in a slow zoom-out, emphasizing the expansive void of space. The astronaut's expression is calm and focused, their body slightly tilted to one side. High-definition space texture, medium shot, floating astronaut in zero gravity.",
+      "video_path": "CineScale/vbench_videos_1_3b/CG_space_concept_digital_art.mp4",
+      "scores": {
+        "SC": 0.9771465126957212,
+        "BC": 0.9876011439732143,
+        "TF": 0.9748870419520957,
+        "AQ": 0.6942424178123474,
+        "IQ": 69.53379164070918
+      }
+    },
+    {
+      "prompt": "In a modern kitchen setting, a sleek black hair dryer stands upright on the countertop, its bright orange nozzle aimed towards a partially opened window. A soft glow from the window illuminates the scene, casting gentle shadows on the surrounding appliances. In contrast, a small white toothbrush lies beside the hair dryer, its bristles slightly tilted upwards as if about to brush away imaginary debris. The countertop is cluttered with various kitchen utensils and ingredients, creating a vibrant and functional atmosphere. Soft ambient lighting filters through the window, highlighting the textures and colors of the kitchen elements. The background showcases a contemporary kitchen design with stainless steel appliances and minimalist decor. Medium shot, close-up of the hair dryer and toothbrush.",
+      "video_path": "CineScale/vbench_videos_1_3b/In_a_modern_kitchen_setting_a.mp4",
+      "scores": {
+        "SC": 0.9960462323256901,
+        "BC": 0.9954485212053571,
+        "TF": 0.9966806519265269,
+        "AQ": 0.3957346975803375,
+        "IQ": 69.97544939764614
+      }
+    },
+    {
+      "prompt": "In a serene still frame, a tranquil pond was fringed by weeping cherry trees, their blossoms drifting lazily onto the glassy surface. The pond reflects the gentle pink hues of the cherry blossoms, creating a peaceful and serene ambiance. Weeping cherry trees stand gracefully along the pond's edge, their branches swaying gently in the soft breeze. A single cherry blossom floats serenely on the water's surface, adding a touch of elegance to the scene. The background features a blurred backdrop of a lush green forest and distant mountains, providing a sense of tranquility and harmony. The composition captures a moment of stillness, with the camera positioned at a slight angle, focusing on the intricate details of the cherry blossoms and the calm pond. Soft lighting casts a warm glow over the scene, enhancing the overall aesthetic appeal.",
+      "video_path": "CineScale/vbench_videos_1_3b/In_a_serene_still_frame_a_tra.mp4",
+      "scores": {
+        "SC": 0.9940563514828682,
+        "BC": 0.9939226422991071,
+        "TF": 0.9560426637238147,
+        "AQ": 0.7498868703842163,
+        "IQ": 63.19164486589103
+      }
+    },
+    {
+      "prompt": "In a still frame, a ripe pear sits on a rustic wooden table in a serene countryside setting. The pear has a smooth, almost glossy surface with hints of green and subtle brown spots. It rests on a small cloth napkin, casting gentle shadows under its weight. The wooden table is adorned with a few scattered wildflowers and a vase of wilted daisies. A gentle breeze rustles the leaves of nearby trees, creating a soothing ambiance. Soft sunlight filters through the dense foliage, casting a warm golden glow over everything. The background features rolling hills and a distant horizon dotted with fluffy white clouds. The scene exudes a sense of tranquility and simplicity. Medium shot focusing on the pear, capturing its texture and detail.",
+      "video_path": "CineScale/vbench_videos_1_3b/In_a_still_frame_a_ripe_pear.mp4",
+      "scores": {
+        "SC": 0.9981202568326678,
+        "BC": 0.9910888671875,
+        "TF": 0.9928770630967383,
+        "AQ": 0.7622025609016418,
+        "IQ": 74.10688571272225
+      }
+    },
+    {
+      "prompt": "In a still frame, the Temple of Hephaestus, showcasing its timeless Doric grace, stands stoically against the backdrop of a quiet Athens. The temple's columns are meticulously detailed, each lintel and capital carved with precision. The ancient structure looms majestically, surrounded by lush olive groves and the tranquil Parthenon in the distance. The sun sets behind the Acropolis, casting a golden glow over the scene. Athenian ruins lie scattered nearby, adding to the historical ambiance. The air is filled with the scent of blooming flowers. A lone statue of Athena stands guard, its eyes fixed towards the horizon. The scene captures the timeless beauty and serenity of this sacred site, with the viewer feeling a profound sense of history and peace. The composition includes the temple's front entrance, the surrounding landscape, and the distant skyline of Athens, all framed perfectly within the frame. The lighting is soft and warm, highlighting the intricate details of the architecture. Medium shot, focusing on the temple's main entrance and the surrounding area.",
+      "video_path": "CineScale/vbench_videos_1_3b/In_a_still_frame_the_Temple_o.mp4",
+      "scores": {
+        "SC": 0.9984356867415565,
+        "BC": 0.9960675920758929,
+        "TF": 0.9865978867399926,
+        "AQ": 0.6768184900283813,
+        "IQ": 77.4256486563847
+      }
+    },
+    {
+      "prompt": "Macro slo-mo, slow-motion closeup shot of freshly roasted coffee beans cascading gracefully into an empty porcelain bowl. The beans start with a gentle fall, then accelerate as they descend, each bean landing softly and evenly. The bowl is pristine, with a smooth, unblemished surface, reflecting the vibrant colors of the coffee beans. Ambient sounds of crackling and sizzling can be heard as the beans release their aroma. The lighting is warm and golden, casting a soft glow over the scene. The shot captures the moment of transformation from raw to ready, with a sense of anticipation and satisfaction. Macro detail of individual beans, showcasing the subtle textures and hues.",
+      "video_path": "CineScale/vbench_videos_1_3b/Macro_slo-mo_slow-motion_clos.mp4",
+      "scores": {
+        "SC": 0.8830006314175469,
+        "BC": 0.9759085518973214,
+        "TF": 0.9742979442372042,
+        "AQ": 0.6404402256011963,
+        "IQ": 65.8612973443393
+      }
+    },
+    {
+      "prompt": "Snow-covered rocky mountains with their peaks and shadows stretching over deep canyons. The rocky mountains encircle and cast shadows on the twisting and turning canyons as they extend towards the high, elevated mountain peaks. Pan right to capture the expansive view, including the intricate patterns formed by the snow and the jagged edges of the canyons. The scene is bathed in a soft, ethereal glow, highlighting the stark contrast between the snowy mountains and the darker canyons. Medium shot, sweeping aerial perspective.",
+      "video_path": "CineScale/vbench_videos_1_3b/Snow-covered_rocky_mountains_w.mp4",
+      "scores": {
+        "SC": 0.9883357967649188,
+        "BC": 0.9902169363839286,
+        "TF": 0.9715614898532045,
+        "AQ": 0.718754231929779,
+        "IQ": 72.39862244704673
+      }
+    },
+    {
+      "prompt": "Van Gogh-inspired astronaut flying in outer space, with vibrant swirling colors and bold brushstrokes. The astronaut wears a sleek black spacesuit with gold accents, floating gracefully among stars and planets. His helmet glows softly under the cosmic glow. The background features a chaotic mix of bright blues, yellows, and purples, representing the vastness of space. The astronaut's face is distorted and expressive, capturing the emotion and wonder of space exploration. The image has a dreamlike quality, as if seen through the eyes of a painter. Cinematic shot, focusing on the astronaut in mid-air, capturing the intricate patterns of his suit and the swirling celestial backdrop.",
+      "video_path": "CineScale/vbench_videos_1_3b/Van_Gogh-inspired_astronaut_fl.mp4",
+      "scores": {
+        "SC": 0.9611757983054433,
+        "BC": 0.9683576311383929,
+        "TF": 0.9569708543665268,
+        "AQ": 0.6059423089027405,
+        "IQ": 71.29788076466528
+      }
+    },
+    {
+      "prompt": "Van Gogh-inspired snowy landscape, towering rocky mountains with snow-capped peaks encircle deep canyons. The canyons twist and turn dramatically through the high, elevated mountain peaks. Soft, swirling brushstrokes and vibrant colors reminiscent of Vincent van Gogh's works cover the scene. The mountains are covered in pristine white snow, while the rocky surfaces have a rugged texture. The canyons appear as winding, icy paths carved into the earth. A serene and ethereal atmosphere fills the frame, with gentle snowflakes falling softly. Wide-angle shot capturing the expansive mountain range and intricate canyon formations.",
+      "video_path": "CineScale/vbench_videos_1_3b/Van_Gogh-inspired_snowy_landsc.mp4",
+      "scores": {
+        "SC": 0.9870700761675835,
+        "BC": 0.9876883370535714,
+        "TF": 0.9478606242759555,
+        "AQ": 0.8161677122116089,
+        "IQ": 78.90186757054822
+      }
+    },
+    {
+      "prompt": "Winter sports scene, skis and a snowboard lying next to each other on a snowy mountain trail. The skis are black with white tips, and the snowboard is blue with white edges. A pair of winter gloves and a ski cap are nearby, adding to the cold winter atmosphere. The background showcases a vast snowy landscape with fluffy white snow, pine trees, and a clear blue sky dotted with fluffy white clouds. The scene captures the serene beauty of winter, with gentle winter winds blowing. The skis and snowboard are positioned side by side, inviting viewers to imagine skiing and snowboarding activities. Soft lighting and a focus on the textures of the snow and equipment. Low-angle shot of the snowy mountain trail, medium shot of the skis and snowboard.",
+      "video_path": "CineScale/vbench_videos_1_3b/Winter_sports_scene_skis_and.mp4",
+      "scores": {
+        "SC": 0.9981190434523991,
+        "BC": 0.9960065569196429,
+        "TF": 0.9853682228163176,
+        "AQ": 0.7253134846687317,
+        "IQ": 78.0634449925916
+      }
+    },
+    {
+      "prompt": "A beautiful coastal beach in spring, waves gently lapping on pristine white sand under the warm sun. In the style of Katsushika Hokusai, the beach is framed by lush greenery and tall palm trees. The sky is a soft azure, with wisps of fluffy white clouds. A lone figure in traditional Japanese attire, perhaps a samurai or a geisha, strolls along the edge of the water, their kimono billowing softly in the breeze. They turn to face the viewer, their expressive eyes reflecting a mix of contemplation and serenity. The scene is captured in the classic Ukiyo-e style, with intricate brushstrokes and vibrant colors. The beach is dotted with seashells and driftwood, adding to the serene atmosphere. The background features distant mountains and a serene harbor, creating a sense of tranquility and nostalgia. The composition is dynamic, with diagonal lines leading from the horizon to the figure, emphasizing the depth and beauty of the landscape. The shot is a sweeping medium shot, capturing the entire scene from the feet up.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_beautiful_coastal_beach_in_s.mp4",
+      "scores": {
+        "SC": 0.9841200464538166,
+        "BC": 0.9852818080357143,
+        "TF": 0.9701031591378007,
+        "AQ": 0.8077098727226257,
+        "IQ": 73.84599751439588
+      }
+    },
+    {
+      "prompt": "A bowl filled with colorful fresh fruits, such as juicy strawberries, ripe bananas, and bright oranges. The bowl is made of delicate porcelain, with intricate patterns etched onto its surface. The bowl sits on a wooden serving tray, which has been polished to a smooth shine. A soft, warm light illuminates the scene, casting gentle shadows across the fruits. The bowl is positioned in the center of the tray, with a small vase of fresh flowers placed beside it, adding a touch of elegance. The background is a subtle gradient of pastel colors, blending seamlessly into the dining room setting. The scene captures a moment of tranquility and beauty, with the vibrant fruits contrasting beautifully against the serene backdrop. Gentle hand movements as someone carefully places the bowl on the table, followed by a content smile from the person preparing the meal. Soft ambient music playing in the background adds to the serene atmosphere. Light and shadow playfully dance across the fruits, highlighting their vibrant colors. Medium shot, focusing on the bowl and tray, with a slight tilt to emphasize the depth and textures.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_bowl_filled_with_colorful_fr.mp4",
+      "scores": {
+        "SC": 0.9730077843580928,
+        "BC": 0.9743216378348214,
+        "TF": 0.9882745107014974,
+        "AQ": 0.7033639550209045,
+        "IQ": 77.80742855729729
+      }
+    },
+    {
+      "prompt": "A minimalist scene capturing the essence of everyday life. A sleek silver spoon sits perfectly centered on a polished wooden table, its handle slightly curved and its tines sharp and precise. The spoon contrasts beautifully against the warm, natural tones of the wood. Nearby, a classic black laptop lies on its side, untouched but for a few scattered crumbs, reflecting the glow of ambient light from a nearby window. The laptop's screen is off, hinting at a moment of quiet reflection or contemplation. Soft sunlight filters through sheer curtains, casting gentle shadows across the room. The background is a neutral palette of beige walls and a vase of blooming flowers, adding a touch of nature to the otherwise modern setting. Ambient sounds of a bustling city outside the window create a serene yet lively atmosphere. Warm, natural lighting with soft shadows. Low-angle shot of the spoon and laptop on a small coffee table.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_minimalist_scene_capturing_t.mp4",
+      "scores": {
+        "SC": 0.9977210962346622,
+        "BC": 0.9976370675223214,
+        "TF": 0.9973257700602214,
+        "AQ": 0.4679766297340393,
+        "IQ": 72.96229237523572
+      }
+    },
+    {
+      "prompt": "A modern urban scene captured in front view, featuring a sleek fire hydrant prominently positioned on the right side of a classic red stop sign. The fire hydrant is painted in vibrant blue with intricate patterns, standing tall and sturdy amidst a bustling city street. The stop sign, made of durable aluminum, is clearly visible with its distinctive octagonal shape and bold white letters against a black background. The scene is illuminated by soft ambient lighting, casting subtle shadows and highlighting the details of both the fire hydrant and the stop sign. People are walking by in various directions, adding dynamic movement to the composition. The background showcases a mix of modern architecture and greenery, creating a visually appealing and functional urban environment. Front shot, mid-range perspective.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_modern_urban_scene_captured.mp4",
+      "scores": {
+        "SC": 0.933865735573428,
+        "BC": 0.9770856584821429,
+        "TF": 0.9736532716190114,
+        "AQ": 0.5055347084999084,
+        "IQ": 66.67691382046404
+      }
+    },
+    {
+      "prompt": "A person is barbequing outdoors on a warm summer evening. The individual is wearing a casual t-shirt and shorts, with sandy-blonde hair blowing gently in the breeze. They are grilling various cuts of meat, including a juicy burger and a succulent steak, over an open flame pit. The grill emits a savory aroma, and the person occasionally takes breaks to season the food and flip it carefully. In the background, there are colorful umbrellas and a wooden picnic table set up for additional guests. Soft, golden sunlight filters through the leaves of nearby trees, casting dappled shadows on the ground. The scene captures the joy and simplicity of outdoor cooking, with the person maintaining a relaxed and contented demeanor. Wide shot of the person grilling, medium shot focusing on the food being prepared, and close-up shots of the person interacting with the grill. Warm and inviting atmosphere with natural lighting and soft shadows.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_person_is_barbequing_outdoor.mp4",
+      "scores": {
+        "SC": 0.9764320424624852,
+        "BC": 0.9798322405133929,
+        "TF": 0.9783064393436207,
+        "AQ": 0.6207168698310852,
+        "IQ": 70.56756749646416
+      }
+    },
+    {
+      "prompt": "A person swimming in the vast expanse of the ocean, their body gracefully moving through the water. The person has tousled sandy blonde hair and clear blue eyes, reflecting the sunlight off the rippling surface of the sea. They wear a lightweight, sleeveless wetsuit in a vibrant turquoise color, accentuating their toned physique. The ocean waves gently lap at their feet, creating a soothing backdrop. The person swims confidently towards the horizon, arms outstretched as if embracing the freedom of the open sea. The background showcases the deep blue waters, with occasional glimpses of coral reefs and schools of colorful fish. A gentle mist rises from the ocean, adding a mystical aura. Soft underwater lighting illuminates the scene, casting a dreamy glow. Wide shot of the person swimming in the middle of the ocean.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_person_swimming_in_the_vast.mp4",
+      "scores": {
+        "SC": 0.9705028704234532,
+        "BC": 0.9690987723214286,
+        "TF": 0.9727180088267607,
+        "AQ": 0.6416795253753662,
+        "IQ": 68.06043296024717
+      }
+    },
+    {
+      "prompt": "A picturesque coastal beach during the spring season, gentle waves gently lap against the golden sand. Tilt down to capture the serene atmosphere and vibrant hues of blooming wildflowers dotting the landscape. The sky is a soft pastel blue with fluffy white clouds. In the foreground, a young woman in a flowing floral sundress walks along the shore, her hair blowing softly in the breeze. She pauses to pick up a seashell, smiling contentedly. Behind her, a family of seagulls watches from a distance, their wings slightly spread. Soft, natural lighting enhances the beauty of the scene. Medium shot, tilt-down perspective.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_picturesque_coastal_beach_du.mp4",
+      "scores": {
+        "SC": 0.963128921176706,
+        "BC": 0.9899030412946429,
+        "TF": 0.9869896711087695,
+        "AQ": 0.7918594479560852,
+        "IQ": 76.26168349693562
+      }
+    },
+    {
+      "prompt": "A picturesque scene captured in fresh film photography, a serene young French girl with flowing chestnut hair tied in a loose braid, wearing a pastel-colored sundress with subtle floral patterns and lace trim. She is carrying a small backpack filled with French books, smiling warmly as she walks towards the riverbank. The girl stands near a small wooden bench, her gaze fixed on the gently swaying willows beside the water. The Seine River flows lazily under a clear blue sky, with the iconic Eiffel Tower standing majestically in the distance, its iron lattice work shimmering in the sunlight. The background is a blurred, yet vivid depiction of the bustling Parisian streets, with quaint cafes, historic buildings, and the occasional passing tourist. A vintage film texture photo, medium shot half-body portrait in a seated position.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_picturesque_scene_captured_i.mp4",
+      "scores": {
+        "SC": 0.974598340690136,
+        "BC": 0.9689505440848214,
+        "TF": 0.9716240677179074,
+        "AQ": 0.721619188785553,
+        "IQ": 76.96250205204404
+      }
+    },
+    {
+      "prompt": "A remote control device sits elegantly on the right side of a sleek, antique grandfather clock. The clock has intricate wooden detailing and a polished brass finish, standing tall against a backdrop of a vintage wall adorned with old family photos. The remote control is a modern design with a soft gradient color scheme, featuring a minimalist button layout. It is positioned frontally, with a slight tilt towards the viewer, emphasizing its sleekness and functionality. The ambient lighting casts warm shadows, highlighting the contrast between the old and new elements. In the background, there are scattered vintage books and a framed map, adding to the nostalgic atmosphere. Frontal close-up shot.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_remote_control_device_sits_e.mp4",
+      "scores": {
+        "SC": 0.9980321718113763,
+        "BC": 0.9916469029017857,
+        "TF": 0.995427588855519,
+        "AQ": 0.5666962265968323,
+        "IQ": 76.43426355822334
+      }
+    },
+    {
+      "prompt": "A sleek modern microwave oven sits atop a stainless steel countertop, positioned in front of a sleek black electric oven. The microwave has a glossy black exterior with subtle brushed metal accents, and a bright white interior with LED lighting. It is set to a medium power setting, emitting soft humming noises as it heats up a dish. The countertop is clean and uncluttered, with only a few utensils and a partially empty container of popcorn. A warm glow from the microwave fills the space, casting soft shadows on the surrounding appliances. The oven door is slightly ajar, revealing a steaming casserole dish inside. The scene captures the functional beauty of modern kitchen design, with a blend of contemporary and classic elements. The microwave glows softly, while the oven emits gentle warmth, creating a harmonious atmosphere. Front-view shot, focusing on the interaction between the microwave and oven.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_sleek_modern_microwave_oven.mp4",
+      "scores": {
+        "SC": 0.9981936801757131,
+        "BC": 0.9981863839285714,
+        "TF": 0.9978445125561134,
+        "AQ": 0.45612832903862,
+        "IQ": 76.53837269750134
+      }
+    },
+    {
+      "prompt": "A tranquil tableau of a cozy restaurant, nestled amidst a lush green garden. Soft sunlight filters through the tall windows, casting dappled shadows on the wooden floors. The interior is adorned with warm, rustic decor, featuring antique furniture and vintage chandeliers. A wooden table is set with a crisp white tablecloth, a vase of fresh flowers, and an array of appetizers. Soft music plays in the background, creating a serene atmosphere. The patrons are enjoying their meals, some with plates of pasta, others with steaming cups of coffee. A family sits at the center table, engaged in animated conversation. The hostess stands behind the counter, serving drinks with a gentle smile. The scene captures the essence of a perfect evening dining out, with warm lighting and inviting surroundings. Soft, sweeping camera movements reveal the various elements of the setting, from the intricate details of the decor to the joyful interactions of the guests. Medium shot, half-body portraits of the patrons, with close-ups of their expressions and gestures. Overall, a charming and inviting ambiance.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_tranquil_tableau_of_a_cozy_r.mp4",
+      "scores": {
+        "SC": 0.9784976350409644,
+        "BC": 0.9769199916294643,
+        "TF": 0.9634588690365062,
+        "AQ": 0.6840112805366516,
+        "IQ": 71.24134774043642
+      }
+    },
+    {
+      "prompt": "A vintage steam train gliding gracefully on the right side of a serene lake, as seen from the front. The train is adorned with intricate wooden carvings and painted with vibrant colors, capturing the charm of a bygone era. It travels along a narrow, winding track, with lush greenery lining both sides. The boat is moored near the shore, with a picturesque landscape behind it featuring rolling hills and quaint cottages. The sun sets in the background, casting a warm golden glow over the water. The train moves steadily, the wheels creaking softly as they roll over the tracks. The boat reflects the fading light, creating a harmonious blend of nature and industrial heritage. The scene is captured in a cinematic widescreen format, emphasizing the dynamic motion and subtle textures of the elements. Frontal view, medium shot focusing on the train and the boat.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_vintage_steam_train_gliding.mp4",
+      "scores": {
+        "SC": 0.9741926161306245,
+        "BC": 0.9835553850446429,
+        "TF": 0.9749944069806267,
+        "AQ": 0.8342335224151611,
+        "IQ": 71.4654856714709
+      }
+    },
+    {
+      "prompt": "A whimsical animated short film, featuring a playful kitten and a curious puppy together in a lush green meadow. The kitten has soft, fluffy fur, big expressive eyes, and a tiny bow-tie around its neck. The puppy has fluffy white fur, big ears, and a wagging tail. They both wear matching green rain boots. The meadow is filled with colorful wildflowers and butterflies. The sky is a bright azure blue with fluffy white clouds. The kitten sits on a small rock, looking up at the puppy with a mischievous grin. The puppy approaches the rock, sniffing the air, then jumps up to playfully nuzzle the kitten. The scene transitions to a gentle breeze blowing through the meadow, rustling the leaves and flowers. Soft pastel colors and vibrant hues create a cheerful atmosphere. The camera moves from a wide shot of the meadow to a medium shot focusing on the playful duo, then back to a wide shot of the meadow. Hand-drawn animation style with lively, energetic movements.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_whimsical_animated_short_fil.mp4",
+      "scores": {
+        "SC": 0.9452535680362156,
+        "BC": 0.9593069893973214,
+        "TF": 0.9728469680337345,
+        "AQ": 0.5654557347297668,
+        "IQ": 76.1990658990268
+      }
+    },
+    {
+      "prompt": "A whimsical scene captured in watercolor animation, a vibrant pink ceramic bowl filled with colorful marbles and small toys. The bowl sits atop a rustic wooden table adorned with wildflowers and a few scattered books. A young girl with curly blonde hair and a playful smile gazes at the bowl from a comfortable chair. She wears a pastel sundress and sandals, her arms resting on her lap as she carefully examines the contents. Soft sunlight filters through the window, casting gentle shadows on the table. The background features a serene garden with blooming flowers and fluttering butterflies. Hand-drawn style, soft pastel colors, and subtle animations of the girl's fingers picking up a marble. Medium shot of the girl and the bowl.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_whimsical_scene_captured_in.mp4",
+      "scores": {
+        "SC": 0.9952877153243337,
+        "BC": 0.9834333147321429,
+        "TF": 0.9873653982199875,
+        "AQ": 0.7533059120178223,
+        "IQ": 79.20603311472925
+      }
+    },
+    {
+      "prompt": "An orange perfectly placed atop a carrot, in a vibrant front view. The orange is round and slightly flattened, contrasting beautifully against the cylindrical shape of the carrot. It sits delicately in the center, almost as if it was carefully placed there. The carrot, a bright orange color, is firm and smooth to the touch. It has subtle green leaves at the base, adding a pop of freshness. The lighting is soft and natural, casting gentle shadows that highlight the textures of both the orange and the carrot. The composition is balanced, with the orange gently resting on the side of the carrot, creating a harmonious angle. The background is a blurred field of grass, providing a serene backdrop. The scene captures the simplicity and beauty of nature, with a focus on the unique relationship between the orange and the carrot. Frontal shot, medium close-up.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/An_orange_perfectly_placed_ato.mp4",
+      "scores": {
+        "SC": 0.9988098006163325,
+        "BC": 0.9906093052455357,
+        "TF": 0.9960217728334315,
+        "AQ": 0.63737553358078,
+        "IQ": 71.65059109391838
+      }
+    },
+    {
+      "prompt": "CG food concept digital art, a vibrant hot dog delicately placed at the bottom center of a large, cheesy pizza slice. The hot dog is a bright red sausage with a shiny surface, topped with juicy mustard, relish, ketchup, and a generous amount of shredded cheese. It sits proudly on a thin crust, surrounded by overflowing toppings such as green peppers, onions, and olives. The pizza has a golden-brown crust with a hint of char from the oven, and the cheese oozes out in gooey pools. In the foreground, there is a slice of the pizza, with the hot dog clearly visible. The background is a blurred image of a bustling city street at night, with twinkling lights and tall buildings. Warm neon colors and detailed textures. Front view, medium shot focusing on the hot dog and pizza slice.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_food_concept_digital_art_a.mp4",
+      "scores": {
+        "SC": 0.9924473315477371,
+        "BC": 0.9811750139508929,
+        "TF": 0.9758792783699783,
+        "AQ": 0.6960533261299133,
+        "IQ": 68.6345188535493
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a snowboarder with a sleek black snowboard, wearing a black hoodie and cargo pants. They are standing on a snowy mountain slope, with a clear blue sky above and fluffy white clouds in the distance. The snowboarder has long wavy brown hair blowing in the wind, and their face is covered in snow. They are holding the snowboard tightly with one hand and are about to take off down the slope. The background features towering peaks and deep valleys. The overall scene is vibrant and dynamic, with natural lighting and shadows. Low-angle view, medium shot focusing on the snowboarder's action.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_game_concept_digital_art_a.mp4",
+      "scores": {
+        "SC": 0.9242391554372651,
+        "BC": 0.9270106724330357,
+        "TF": 0.9597312515857173,
+        "AQ": 0.6350501179695129,
+        "IQ": 73.95862382033775
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, a human gently petting a large, fluffy dog with soft fur and big floppy ears. The dog has a warm brown coat and sparkling amber eyes. The human has neat blonde hair and kind brown eyes, wearing a cozy sweater and jeans. They are sitting on a grassy hillside, surrounded by blooming wildflowers and tall trees. The dog leans into the touch, wagging its tail excitedly. The sun sets behind them, casting a golden glow over the scene. Background features rolling hills and distant mountains. Low-angle, wide-shot view.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_game_concept_digital_art_a_02.mp4",
+      "scores": {
+        "SC": 0.9974978044629097,
+        "BC": 0.9972970145089286,
+        "TF": 0.994820346551783,
+        "AQ": 0.6643996238708496,
+        "IQ": 73.6665786216999
+      }
+    },
+    {
+      "prompt": "CG game concept digital art, skis placed on the front of a large snowboard. The snowboard is sleek and metallic, with a glossy surface. Skis are positioned perfectly on the front edge, extending slightly beyond the board. The board is set against a snowy mountain backdrop, with soft, fluffy snow covering the ground. The environment features pristine white snow, with subtle hints of blue from the sunlight reflecting off the snow. The atmosphere is serene and tranquil. A winter sunset can be seen in the distance, casting a warm golden hue over everything. The snowboarder is about to take a jump, ready to launch into the air, with skis securely fastened. The skier stands tall, muscles tensed, poised for action. Low-angle view, close-up shot focusing on the snowboard and skis.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_game_concept_digital_art_s.mp4",
+      "scores": {
+        "SC": 0.9718585535883904,
+        "BC": 0.9579206194196429,
+        "TF": 0.9896287076613483,
+        "AQ": 0.5208500027656555,
+        "IQ": 79.1655168204472
+      }
+    },
+    {
+      "prompt": "CG kitchen appliance concept art, a sleek black toaster with a modern design, placed on a wooden countertop. The toaster has a clean, minimalist exterior with no visible marks or fingerprints. At the bottom of the toaster, there is a small, circular oven compartment, clearly visible from the front view. The oven inside is a deep brown color, smooth and shiny, with no visible heating elements or wires. The toaster lid is open, revealing the interior components. A slice of bread is partially inserted into the oven slot, giving it a warm, inviting glow. The countertop is clutter-free, with only a few utensils and a glass of water nearby. Soft ambient lighting casts a gentle glow over the scene. Low-angle, front view shot.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_kitchen_appliance_concept_a.mp4",
+      "scores": {
+        "SC": 0.9561314210295677,
+        "BC": 0.9641898018973214,
+        "TF": 0.9948212707743925,
+        "AQ": 0.7124902009963989,
+        "IQ": 76.46230026771282
+      }
+    },
+    {
+      "prompt": "Winter mountain scene, two pairs of skis placed side by side on a snow-covered slope. The skis are made of high-quality wood with intricate carvings, catching the sunlight in the early morning. A group of four friends, each equipped with their own pair of skis, are preparing to embark on their skiing adventure. They are dressed in warm, bright-colored winter clothing, including red ski jackets, blue ski pants, and yellow helmets. Their expressions are filled with excitement and anticipation. The background features towering pine trees and a clear blue sky with fluffy white clouds. Soft, sweeping camera movements capture the dynamic setup and the joyous preparations of the friends. Winter-themed film texture. Wide shot of the snowy slope and the skiers.",
+      "video_path": "CineScale/vbench_videos_1_3b_batch_2/Winter_mountain_scene_two_pai.mp4",
+      "scores": {
+        "SC": 0.9869421709861074,
+        "BC": 0.9892403738839286,
+        "TF": 0.9788430457021676,
+        "AQ": 0.7036458849906921,
+        "IQ": 73.91849175814924
+      }
+    }
+  ]
+}

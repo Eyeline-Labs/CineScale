@@ -715,24 +715,79 @@ class WanAttentionBlock(nn.Module):
             e = (self.modulation.unsqueeze(0) + e).chunk(6, dim=2)
         assert e[0].dtype == torch.float32
 
+        # LayerNorm/modulation and the MLP operate independently on every
+        # token.  At high resolutions, materializing their full-sequence
+        # float32/FFN intermediates can consume several GiB per rank.  Keep
+        # the same computation, but bound those intermediates to a token
+        # chunk.  The attention call still receives the complete sequence.
+        token_chunk_size = 2048
+
+        def modulation_slice(value, start, end):
+            value = value.squeeze(2)
+            return value if value.shape[1] == 1 else value[:, start:end]
+
+        def modulate_in_chunks(hidden, norm, scale, bias):
+            output = torch.empty_like(hidden)
+            for start in range(0, hidden.shape[1], token_chunk_size):
+                end = min(start + token_chunk_size, hidden.shape[1])
+                modulated = norm(hidden[:, start:end]).float()
+                modulated = (
+                    modulated
+                    * (1 + modulation_slice(scale, start, end))
+                    + modulation_slice(bias, start, end)
+                )
+                output[:, start:end].copy_(modulated)
+            return output
+
+        def ffn_in_chunks(hidden, scale, bias):
+            output = torch.empty_like(hidden)
+            for start in range(0, hidden.shape[1], token_chunk_size):
+                end = min(start + token_chunk_size, hidden.shape[1])
+                modulated = self.norm2(hidden[:, start:end]).float()
+                modulated = (
+                    modulated
+                    * (1 + modulation_slice(scale, start, end))
+                    + modulation_slice(bias, start, end)
+                )
+                output[:, start:end].copy_(self.ffn(modulated))
+            return output
+
+        def add_residual_in_chunks(hidden, residual, scale=None):
+            # Modulation parameters are float32, so the original expression
+            # produces a float32 residual stream.  Preserve that behavior,
+            # but update it in place so a full-sequence float32 temporary is
+            # never materialized.
+            if hidden.dtype != torch.float32:
+                hidden = hidden.float()
+            for start in range(0, hidden.shape[1], token_chunk_size):
+                end = min(start + token_chunk_size, hidden.shape[1])
+                update = residual[:, start:end].float()
+                if scale is not None:
+                    update = update * modulation_slice(scale, start, end)
+                hidden[:, start:end].add_(update)
+            return hidden
+
         # self-attention
+        self_attn_input = modulate_in_chunks(x, self.norm1, e[1], e[0])
         y = self.self_attn(
-            self.norm1(x).float() * (1 + e[1].squeeze(2)) + e[0].squeeze(2),
+            self_attn_input,
             seq_lens, grid_sizes, freqs)
-        with torch.amp.autocast('cuda', dtype=torch.float32):
-            x = x + y * e[2].squeeze(2)
+        del self_attn_input
+        x = add_residual_in_chunks(x, y, e[2])
+        del y
 
         # cross-attention & ffn function
         def cross_attn_ffn(x, context, context_lens, e):
-            x = x + self.cross_attn(
+            cross_attn_output = self.cross_attn(
                 self.norm3(x),
                 context,
                 context_lens
             )
-            y = self.ffn(
-                self.norm2(x).float() * (1 + e[4].squeeze(2)) + e[3].squeeze(2))
-            with torch.amp.autocast('cuda', dtype=torch.float32):
-                x = x + y * e[5].squeeze(2)
+            x = add_residual_in_chunks(x, cross_attn_output)
+            del cross_attn_output
+            y = ffn_in_chunks(x, e[4], e[3])
+            x = add_residual_in_chunks(x, y, e[5])
+            del y
             return x
 
         x = cross_attn_ffn(x, context, context_lens, e)

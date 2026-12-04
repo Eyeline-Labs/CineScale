@@ -162,6 +162,11 @@ def _parse_args():
         default=None,
         help="The file to save the generated video to.")
     parser.add_argument(
+        "--save_latent_only",
+        action="store_true",
+        help="Save the final T2V latent checkpoint and skip VAE decoding."
+    )
+    parser.add_argument(
         "--prompt",
         type=str,
         default=None,
@@ -412,6 +417,12 @@ def generate(args):
         args.prompt = input_prompt[0]
         logging.info(f"Extended prompt: {args.prompt}")
 
+    if rank == 0 and args.save_file is None:
+        formatted_time = datetime.now().strftime("%Y%m%d_%H%M%S")
+        formatted_prompt = args.prompt.replace(" ", "_").replace("/", "_")[:50]
+        suffix = '.mp4'
+        args.save_file = f"{args.task}_{args.size.replace('*','x') if sys.platform=='win32' else args.size}_{args.ulysses_size}_{formatted_prompt}_{formatted_time}" + suffix
+
     if "t2v" in args.task:
         logging.info("Creating WanT2V pipeline.")
         wan_t2v = wan.WanT2V(
@@ -440,11 +451,15 @@ def generate(args):
             offload_model=args.offload_model,
             noise_reference_size=(
                 SIZE_CONFIGS[args.noise_reference_size]
-                if args.noise_reference_size is not None else None))
+                if args.noise_reference_size is not None else None),
+            latent_save_path=(
+                os.path.splitext(args.save_file)[0] + ".pt"
+                if rank == 0 else None),
+            decode_video=not args.save_latent_only)
         # Wan's spatial patching operates on 16-pixel units. Non-aligned
         # requests such as 1080p are generated at the next valid height and
         # cropped back to the exact requested dimensions for the saved MP4.
-        if rank == 0:
+        if rank == 0 and video is not None:
             requested_width, requested_height = SIZE_CONFIGS[args.size]
             video = video[..., :requested_height, :requested_width]
     elif "ti2v" in args.task:
@@ -561,14 +576,7 @@ def generate(args):
             seed=args.base_seed,
             offload_model=args.offload_model)
 
-    if rank == 0:
-        if args.save_file is None:
-            formatted_time = datetime.now().strftime("%Y%m%d_%H%M%S")
-            formatted_prompt = args.prompt.replace(" ", "_").replace("/",
-                                                                     "_")[:50]
-            suffix = '.mp4'
-            args.save_file = f"{args.task}_{args.size.replace('*','x') if sys.platform=='win32' else args.size}_{args.ulysses_size}_{formatted_prompt}_{formatted_time}" + suffix
-
+    if rank == 0 and video is not None:
         logging.info(f"Saving generated video to {args.save_file}")
         save_video(
             tensor=video[None],
@@ -582,6 +590,8 @@ def generate(args):
                 merge_video_audio(video_path=args.save_file, audio_path=args.audio)
             else:
                 merge_video_audio(video_path=args.save_file, audio_path="tts.wav")
+    elif rank == 0 and args.save_latent_only:
+        logging.info("Latent-only generation complete; skipped VAE decode and MP4 save.")
     del video
 
     torch.cuda.synchronize()

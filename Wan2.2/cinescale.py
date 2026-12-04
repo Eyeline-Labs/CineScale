@@ -935,7 +935,8 @@ def save_latent_video_tiled(vae,
                             tile_h=None,
                             tile_w=128,
                             temporal_scale=4,
-                            spatial_scale=(8, 8)):
+                            spatial_scale=(8, 8),
+                            output_size=None):
     
     try:
         import imageio
@@ -952,6 +953,14 @@ def save_latent_video_tiled(vae,
         tile_w=tile_w,
         temporal_scale=temporal_scale,
         spatial_scale=spatial_scale)
+    if output_size is not None:
+        output_width, output_height = output_size
+        if video.shape[-2] < output_height or video.shape[-1] < output_width:
+            raise ValueError(
+                "Decoded video is smaller than the requested output crop: "
+                f"decoded={video.shape[-1]}x{video.shape[-2]}, "
+                f"requested={output_width}x{output_height}.")
+        video = video[..., :output_height, :output_width]
     writer = imageio.get_writer(save_path, fps=fps, codec="libx264", quality=8)
     try:
         for frame in video.unbind(1):
@@ -1016,6 +1025,13 @@ def decode_latent_only(args, cfg):
     output_path = latent_path.with_suffix(".mp4")
     latent, metadata = load_latent_payload(
         latent_path, args.decode_latent_key)
+    output_size = metadata.get("size")
+    if isinstance(output_size, str):
+        output_size = parse_size(output_size)
+    elif isinstance(output_size, (list, tuple)) and len(output_size) == 2:
+        output_size = tuple(int(value) for value in output_size)
+    else:
+        output_size = None
     saved_variant = metadata.get("model_variant")
     if saved_variant is not None and saved_variant != args.model_variant:
         raise ValueError(
@@ -1051,7 +1067,8 @@ def decode_latent_only(args, cfg):
             tile_h=tile_h,
             tile_w=tile_w,
             temporal_scale=cfg.vae_stride[0],
-            spatial_scale=cfg.vae_stride[1:])
+            spatial_scale=cfg.vae_stride[1:],
+            output_size=output_size)
 
     print(f"Saved video as {output_path}", flush=True)
 

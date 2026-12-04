@@ -39,7 +39,9 @@ def shard_model(
 def free_model(model):
     for m in model.modules():
         if isinstance(m, FSDP):
-            _free_storage(m._handle.flat_param.data)
+            handle = getattr(m, '_handle', None)
+            if handle is not None:
+                _free_storage(handle.flat_param.data)
     del model
     gc.collect()
     torch.cuda.empty_cache()

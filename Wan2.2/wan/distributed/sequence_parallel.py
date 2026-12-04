@@ -25,7 +25,7 @@ def pad_freqs(original_tensor, target_len):
 
 
 @torch.amp.autocast('cuda', enabled=False)
-def rope_apply(x, grid_sizes, freqs):
+def rope_apply(x, grid_sizes, freqs, chunk_size=4096):
     """
     x:          [B, L, N, C].
     grid_sizes: [B, 3].
@@ -40,9 +40,9 @@ def rope_apply(x, grid_sizes, freqs):
     for i, (f, h, w) in enumerate(grid_sizes.tolist()):
         seq_len = f * h * w
 
-        # precompute multipliers
-        x_i = torch.view_as_complex(x[i, :s].to(torch.float64).reshape(
-            s, n, -1, 2))
+        # Precompute multipliers. Keep the original complex128 frequencies for
+        # numerical equivalence, but rotate the query/key in bounded chunks so
+        # high-resolution sequences do not create a full-size float64 copy.
         freqs_i = torch.cat([
             freqs[0][:f].view(f, 1, 1, -1).expand(f, h, w, -1),
             freqs[1][:h].view(1, h, 1, -1).expand(f, h, w, -1),
@@ -57,12 +57,19 @@ def rope_apply(x, grid_sizes, freqs):
         s_per_rank = s
         freqs_i_rank = freqs_i[(sp_rank * s_per_rank):((sp_rank + 1) *
                                                        s_per_rank), :, :]
-        x_i = torch.view_as_real(x_i * freqs_i_rank).flatten(2)
-        x_i = torch.cat([x_i, x[i, s:]])
+        x_i = torch.empty_like(x[i, :s])
+        for start in range(0, s, chunk_size):
+            end = min(start + chunk_size, s)
+            x_chunk = torch.view_as_complex(
+                x[i, start:end].to(torch.float64).reshape(
+                    end - start, n, -1, 2))
+            rotated = torch.view_as_real(
+                x_chunk * freqs_i_rank[start:end]).flatten(2)
+            x_i[start:end].copy_(rotated)
 
         # append to collection
         output.append(x_i)
-    return torch.stack(output).float()
+    return torch.stack(output)
 
 
 def sp_dit_forward(
@@ -111,15 +118,20 @@ def sp_dit_forward(
         x = torch.chunk(x, world_size, dim=1)[rank]
     local_seq_len = x.size(1)
 
-    # time embeddings
+    # Time embeddings. A diffusion step supplies one identical timestep per
+    # sample, so keep a singleton sequence dimension and rely on broadcasting
+    # in every block. Expanding it across all spatial-temporal tokens creates
+    # multi-GiB duplicate FP32 e/e0 tensors at high resolutions.
     if t.dim() == 1:
-        t = t.expand(t.size(0), local_seq_len)
+        t = t[:, None]
     with torch.amp.autocast('cuda', dtype=torch.float32):
         bt = t.size(0)
+        timestep_seq_len = t.size(1)
         t = t.flatten()
         e = self.time_embedding(
             sinusoidal_embedding_1d(self.freq_dim,
-                                    t).unflatten(0, (bt, local_seq_len)).float())
+                                    t).unflatten(
+                                        0, (bt, timestep_seq_len)).float())
         e0 = self.time_projection(e).unflatten(2, (6, self.dim))
         assert e.dtype == torch.float32 and e0.dtype == torch.float32
 

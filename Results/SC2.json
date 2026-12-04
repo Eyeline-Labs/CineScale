@@ -1,0 +1,99 @@
+{
+    "subject_consistency": [
+        0.974743685598329,
+        [
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_beautiful_coastal_beach_in_s.mp4",
+                "video_results": 0.9841200464538166
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_bowl_filled_with_colorful_fr.mp4",
+                "video_results": 0.9730077843580928
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_minimalist_scene_capturing_t.mp4",
+                "video_results": 0.9977210962346622
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_modern_urban_scene_captured.mp4",
+                "video_results": 0.933865735573428
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_person_is_barbequing_outdoor.mp4",
+                "video_results": 0.9764320424624852
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_person_swimming_in_the_vast.mp4",
+                "video_results": 0.9705028704234532
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_picturesque_coastal_beach_du.mp4",
+                "video_results": 0.963128921176706
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_picturesque_scene_captured_i.mp4",
+                "video_results": 0.974598340690136
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_remote_control_device_sits_e.mp4",
+                "video_results": 0.9980321718113763
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_sleek_modern_microwave_oven.mp4",
+                "video_results": 0.9981936801757131
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_tranquil_tableau_of_a_cozy_r.mp4",
+                "video_results": 0.9784976350409644
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_vintage_steam_train_gliding.mp4",
+                "video_results": 0.9741926161306245
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_whimsical_animated_short_fil.mp4",
+                "video_results": 0.9452535680362156
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/A_whimsical_scene_captured_in.mp4",
+                "video_results": 0.9952877153243337
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/An_orange_perfectly_placed_ato.mp4",
+                "video_results": 0.9988098006163325
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_food_concept_digital_art_a.mp4",
+                "video_results": 0.9924473315477371
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_game_concept_digital_art_a.mp4",
+                "video_results": 0.9242391554372651
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_game_concept_digital_art_a_02.mp4",
+                "video_results": 0.9974978044629097
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_game_concept_digital_art_a_03.mp4",
+                "video_results": 0.9989594306264605
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_game_concept_digital_art_s.mp4",
+                "video_results": 0.9718585535883904
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/CG_kitchen_appliance_concept_a.mp4",
+                "video_results": 0.9561314210295677
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/Indoor_swimming_pool_scene_cap.mp4",
+                "video_results": 0.9293848765747887
+            },
+            {
+                "video_path": "CineScale/vbench_videos_1_3b_batch_2/Winter_mountain_scene_two_pai.mp4",
+                "video_results": 0.9869421709861074
+            }
+        ]
+    ]
+}

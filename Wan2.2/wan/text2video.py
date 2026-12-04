@@ -14,7 +14,7 @@ import torch.cuda.amp as amp
 import torch.distributed as dist
 from tqdm import tqdm
 
-from .distributed.fsdp import shard_model
+from .distributed.fsdp import free_model, shard_model
 from .distributed.sequence_parallel import sp_attn_forward, sp_dit_forward
 from .distributed.util import get_world_size
 from .modules.model import WanModel
@@ -253,7 +253,9 @@ class WanT2V:
                  n_prompt="",
                  seed=-1,
                  offload_model=True,
-                 noise_reference_size=None):
+                 noise_reference_size=None,
+                 latent_save_path=None,
+                 decode_video=True):
         r"""
         Generates video frames from text prompt using diffusion process.
 
@@ -283,6 +285,11 @@ class WanT2V:
             noise_reference_size (`tuple[int]`, *optional*):
                 If supplied, sample seeded noise at this maximum resolution
                 and derive the output noise with normalized area downsampling.
+            latent_save_path (`str`, *optional*):
+                If supplied, atomically save the final denoised latent and
+                generation metadata before VAE decoding.
+            decode_video (`bool`, *optional*, defaults to True):
+                Decode the final latent with the VAE before returning.
 
         Returns:
             torch.Tensor:
@@ -423,19 +430,75 @@ class WanT2V:
                 latents = [temp_x0.squeeze(0)]
 
             x0 = latents
-            if offload_model:
-                self.low_noise_model.cpu()
-                self.high_noise_model.cpu()
-                torch.cuda.empty_cache()
-            if self.rank == 0:
-                videos = self.vae.decode(x0)
 
-        del noise, latents
-        del sample_scheduler
-        if offload_model:
-            gc.collect()
-            torch.cuda.synchronize()
+        # The FSDP no_sync contexts must exit before model storage is released.
+        # Sampling is complete, so explicitly free both experts instead of
+        # transferring them to CPU and retaining their wrappers.
+        del model, latent_model_input, timestep
+        del noise_pred_cond, noise_pred_uncond, noise_pred, temp_x0
+        del no_sync_low_noise, no_sync_high_noise
+        del noise, latents, sample_scheduler, arg_c, arg_null
+        del context, context_null
+        low_noise_model = self.low_noise_model
+        high_noise_model = self.high_noise_model
+        self.low_noise_model = None
+        self.high_noise_model = None
+        free_model(low_noise_model)
+        free_model(high_noise_model)
+        del low_noise_model, high_noise_model
+        gc.collect()
+        torch.cuda.empty_cache()
         if dist.is_initialized():
             dist.barrier()
 
-        return videos[0] if self.rank == 0 else None
+        if self.rank == 0:
+            if latent_save_path is not None:
+                latent_save_path = os.path.abspath(
+                    os.path.expanduser(os.fspath(latent_save_path)))
+                os.makedirs(os.path.dirname(latent_save_path), exist_ok=True)
+                temporary_path = latent_save_path + ".tmp"
+                latent_checkpoint = {
+                    "format_version": 1,
+                    "final_latent": x0[0].detach().cpu(),
+                    "metadata": {
+                        "model_variant": "t2v-A14B",
+                        "fps": self.config.sample_fps,
+                        "prompt": input_prompt,
+                        "negative_prompt": n_prompt,
+                        "size": tuple(size),
+                        "frame_num": frame_num,
+                        "seed": seed,
+                        "noise_reference_size": (
+                            tuple(noise_reference_size)
+                            if noise_reference_size is not None else None),
+                        "sample_solver": sample_solver,
+                        "sampling_steps": sampling_steps,
+                        "shift": shift,
+                        "guide_scale": guide_scale,
+                    },
+                }
+                torch.save(latent_checkpoint, temporary_path)
+                os.replace(temporary_path, latent_save_path)
+                del latent_checkpoint
+                gc.collect()
+                logging.info("Saved final latent checkpoint to %s",
+                             latent_save_path)
+
+            if decode_video:
+                free_bytes, total_bytes = torch.cuda.mem_get_info(self.device)
+                logging.info(
+                    "CUDA memory before VAE decode: %.2f GiB free / %.2f GiB total",
+                    free_bytes / 2**30, total_bytes / 2**30)
+                with torch.amp.autocast('cuda', dtype=self.param_dtype), torch.no_grad():
+                    videos = self.vae.decode(x0)
+            else:
+                videos = None
+                logging.info("Skipping in-process VAE decode.")
+
+        del x0
+        gc.collect()
+        torch.cuda.empty_cache()
+        if dist.is_initialized():
+            dist.barrier()
+
+        return videos[0] if self.rank == 0 and videos is not None else None
