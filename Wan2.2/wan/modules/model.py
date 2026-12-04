@@ -692,6 +692,48 @@ class WanAttentionBlock(nn.Module):
         # modulation
         self.modulation = nn.Parameter(torch.randn(1, 6, dim) / dim**0.5)
 
+    def _forward_upstream(
+        self,
+        x,
+        e,
+        seq_lens,
+        grid_sizes,
+        freqs,
+        context,
+        context_lens,
+    ):
+        r"""
+        Args:
+            x(Tensor): Shape [B, L, C]
+            e(Tensor): Shape [B, L1, 6, C]
+            seq_lens(Tensor): Shape [B], length of each sequence in batch
+            grid_sizes(Tensor): Shape [B, 3], the second dimension contains (F, H, W)
+            freqs(Tensor): Rope freqs, shape [1024, C / num_heads / 2]
+        """
+        assert e.dtype == torch.float32
+        with torch.amp.autocast('cuda', dtype=torch.float32):
+            e = (self.modulation.unsqueeze(0) + e).chunk(6, dim=2)
+        assert e[0].dtype == torch.float32
+
+        # self-attention
+        y = self.self_attn(
+            self.norm1(x).float() * (1 + e[1].squeeze(2)) + e[0].squeeze(2),
+            seq_lens, grid_sizes, freqs)
+        with torch.amp.autocast('cuda', dtype=torch.float32):
+            x = x + y * e[2].squeeze(2)
+
+        # cross-attention & ffn function
+        def cross_attn_ffn(x, context, context_lens, e):
+            x = x + self.cross_attn(self.norm3(x), context, context_lens)
+            y = self.ffn(
+                self.norm2(x).float() * (1 + e[4].squeeze(2)) + e[3].squeeze(2))
+            with torch.amp.autocast('cuda', dtype=torch.float32):
+                x = x + y * e[5].squeeze(2)
+            return x
+
+        x = cross_attn_ffn(x, context, context_lens, e)
+        return x
+
     def forward(
         self,
         x,
@@ -710,6 +752,10 @@ class WanAttentionBlock(nn.Module):
             grid_sizes(Tensor): Shape [B, 3], the second dimension contains (F, H, W)
             freqs(Tensor): Rope freqs, shape [1024, C / num_heads / 2]
         """
+        if not self.self_attn.block_tiled_attn_enabled:
+            return self._forward_upstream(
+                x, e, seq_lens, grid_sizes, freqs, context, context_lens)
+
         assert e.dtype == torch.float32
         with torch.amp.autocast('cuda', dtype=torch.float32):
             e = (self.modulation.unsqueeze(0) + e).chunk(6, dim=2)
@@ -727,7 +773,7 @@ class WanAttentionBlock(nn.Module):
             return value if value.shape[1] == 1 else value[:, start:end]
 
         def modulate_in_chunks(hidden, norm, scale, bias):
-            output = torch.empty_like(hidden)
+            output = torch.empty_like(hidden, dtype=torch.float32)
             for start in range(0, hidden.shape[1], token_chunk_size):
                 end = min(start + token_chunk_size, hidden.shape[1])
                 modulated = norm(hidden[:, start:end]).float()
@@ -967,7 +1013,7 @@ class WanModel(ModelMixin, ConfigMixin):
 
         Returns:
             List[Tensor]:
-                List of denoised video tensors with oriaginal input shapes [C_out, F, H / 8, W / 8]
+                List of denoised video tensors with original input shapes [C_out, F, H / 8, W / 8]
         """
         if self.model_type == 'i2v':
             assert y is not None
@@ -1019,8 +1065,7 @@ class WanModel(ModelMixin, ConfigMixin):
             grid_sizes=grid_sizes,
             freqs=self.freqs,
             context=context,
-            context_lens=context_lens
-)
+            context_lens=context_lens)
 
         for block in self.blocks:
             x = block(x, **kwargs)

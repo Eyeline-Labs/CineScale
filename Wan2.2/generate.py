@@ -177,13 +177,6 @@ def _parse_args():
         default="",
         help="The negative prompt used for classifier-free guidance.")
     parser.add_argument(
-        "--noise_reference_size",
-        type=str,
-        default=None,
-        choices=list(SIZE_CONFIGS.keys()),
-        help="Generate seeded noise at this resolution and derive target "
-        "noise with normalized area downsampling.")
-    parser.add_argument(
         "--use_prompt_extend",
         action="store_true",
         default=False,
@@ -449,9 +442,6 @@ def generate(args):
             n_prompt=args.negative_prompt,
             seed=args.base_seed,
             offload_model=args.offload_model,
-            noise_reference_size=(
-                SIZE_CONFIGS[args.noise_reference_size]
-                if args.noise_reference_size is not None else None),
             latent_save_path=(
                 os.path.splitext(args.save_file)[0] + ".pt"
                 if rank == 0 else None),

@@ -29,36 +29,27 @@ MODEL_VARIANTS = {
     "t2v-A14B": {
         "pipeline": "WanT2V",
         "prompt_base_size": "1280*720",
+        "training_reference_size": "1280*720",
         "vae_version": "2.1",
         "model_version": "2.2",
-        "ar_max_relative_y": 44,
-        "ar_max_relative_x": 79,
-        "attention_tile_height": 18,
-        "attention_tile_width": 32,
         "vae_decode_tile_height": None,
         "vae_decode_tile_width": 128,
     },
     "ti2v-5B": {
         "pipeline": "WanTI2V",
         "prompt_base_size": "1280*704",
+        "training_reference_size": "1280*704",
         "vae_version": "2.2",
         "model_version": "2.2",
-        "ar_max_relative_y": 44,
-        "ar_max_relative_x": 79,
-        "attention_tile_height": 18,
-        "attention_tile_width": 32,
         "vae_decode_tile_height": None,
         "vae_decode_tile_width": 128,
     },
     "wan2.1-t2v-1.3B": {
         "pipeline": "WanT2VSingle",
         "prompt_base_size": "832*480",
+        "training_reference_size": "832*480",
         "vae_version": "2.1",
         "model_version": "2.1",
-        "ar_max_relative_y": 44,
-        "ar_max_relative_x": 79,
-        "attention_tile_height": 12,
-        "attention_tile_width": 21,
         "vae_decode_tile_height": 64,
         "vae_decode_tile_width": 64,
     },
@@ -256,6 +247,23 @@ def prompt_base_size_for_variant(model_variant):
     return MODEL_VARIANTS[model_variant]["prompt_base_size"]
 
 
+def training_attention_geometry(model_variant, cfg):
+    """Return RoPE bounds and 20% tile/band defaults, rounded half up.
+
+    The training reference is independent of output/prompt-base overrides.
+    """
+    width, height = parse_size(
+        MODEL_VARIANTS[model_variant]["training_reference_size"])
+    stride_h = cfg.vae_stride[1] * cfg.patch_size[1]
+    stride_w = cfg.vae_stride[2] * cfg.patch_size[2]
+    if height % stride_h or width % stride_w:
+        raise ValueError("Training reference must align with the token grid.")
+    max_y, max_x = height // stride_h - 1, width // stride_w - 1
+    tile_h = max(1, math.floor(0.2 * (max_y + 1) + 0.5))
+    tile_w = max(1, math.floor(0.2 * (max_x + 1) + 0.5))
+    return max_y, max_x, tile_h, tile_w
+
+
 def resolve_vae_decode_tile_size(model_variant, tile_height=None,
                                  tile_width=None):
     variant = MODEL_VARIANTS[model_variant]
@@ -418,7 +426,6 @@ def make_dpmpp_scheduler(model, sample_steps, shift):
 
     scheduler = FlowDPMSolverMultistepScheduler(
         num_train_timesteps=model.num_train_timesteps,
-        solver_order=1,
         shift=1,
         use_dynamic_shifting=False)
     sampling_sigmas = get_sampling_sigmas(sample_steps, shift)
@@ -428,6 +435,14 @@ def make_dpmpp_scheduler(model, sample_steps, shift):
         sigmas=sampling_sigmas)
     scheduler.sigmas = scheduler.sigmas.to(model.device)
     return scheduler, timesteps, scheduler.sigmas
+
+
+def make_sampling_scheduler(model, sample_steps, shift, sample_solver="unipc"):
+    if sample_solver == "unipc":
+        return make_unipc_scheduler(model, sample_steps, shift)
+    if sample_solver == "dpm++":
+        return make_dpmpp_scheduler(model, sample_steps, shift)
+    raise ValueError(f"Unsupported solver: {sample_solver}")
 
 
 def reset_scheduler_state(scheduler):
@@ -586,7 +601,7 @@ def resize_latent_to_size(model, latent, reference_size, target_size):
         reference_width, reference_height, target_area, model.vae_stride,
         model.patch_size)
     resized = resize_latent_spatial(latent, target_lat_h, target_lat_w,
-                                    model.vae.dtype)
+                                    latent.dtype)
     decoded_height = target_lat_h * model.vae_stride[1]
     decoded_width = target_lat_w * model.vae_stride[2]
     return resized, {
@@ -668,7 +683,7 @@ def encode_input_video(model, path, fps, max_frames):
     }
 
 
-def create_prompt_noise_latent(model, size, frame_num):
+def create_prompt_noise_latent(model, size, frame_num, generator=None):
     width, height = parse_size(size)
     latent_h, latent_w = best_latent_size(
         width, height, width * height, model.vae_stride, model.patch_size)
@@ -681,7 +696,8 @@ def create_prompt_noise_latent(model, size, frame_num):
         latent_h,
         latent_w,
         dtype=torch.float32,
-        device=model.device)
+        device=model.device,
+        generator=generator)
     seq_len = compute_seq_len(model, latent.shape)
     metadata = {
         "size": f"{decoded_width}*{decoded_height}",
@@ -693,7 +709,7 @@ def create_prompt_noise_latent(model, size, frame_num):
 
 
 def create_refinement_noise_latent(model, reference_size, target_size,
-                                   frame_num):
+                                   frame_num, generator=None):
     reference_width, reference_height = parse_size(reference_size)
     target_width, target_height = parse_size(target_size)
     target_area = target_width * target_height
@@ -706,8 +722,9 @@ def create_refinement_noise_latent(model, reference_size, target_size,
         latent_frames,
         latent_h,
         latent_w,
-        dtype=model.vae.dtype,
-        device=model.device)
+        dtype=torch.float32,
+        device=model.device,
+        generator=generator)
     seq_len = compute_seq_len(model, latent.shape)
     decoded_height = latent_h * model.vae_stride[1]
     decoded_width = latent_w * model.vae_stride[2]
@@ -744,11 +761,14 @@ def denoise(model,
             sample_steps,
             guide_scale,
             offload_model,
-            y=None):
+            y=None,
+            generator=None):
     clean_latent = clean_latent.detach().to(model.device)
     sigmas = sigmas.to(model.device) if isinstance(sigmas,
                                                    torch.Tensor) else sigmas
-    random_noise = torch.randn_like(clean_latent)
+    random_noise = torch.randn(
+        clean_latent.shape, dtype=clean_latent.dtype,
+        device=clean_latent.device, generator=generator)
     
     start_index = start_index_for_step_count(
         round_noise_steps,
@@ -803,6 +823,8 @@ def denoise_trajectory(model,
     sigmas = sigmas.to(device) if isinstance(sigmas, torch.Tensor) else sigmas
     move_scheduler_to_device(scheduler, device)
     reset_scheduler_state(scheduler)
+    if hasattr(scheduler, "set_begin_index"):
+        scheduler.set_begin_index(start_index)
     move_scheduler_to_device(scheduler, device)
 
     for i in tqdm(
@@ -1089,35 +1111,38 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
     if args.input_video is None and frame_num % 4 != 1:
         raise ValueError("--frame_num must be 4n+1 for Wan T2V.")
    
+    generator = torch.Generator(device=model.device).manual_seed(args.run_seed)
     encode_size = args.size
+    ar_max_relative_y, ar_max_relative_x, default_tile_h, default_tile_w = (
+        training_attention_geometry(args.model_variant, cfg))
     global_rope_threshold_y = (
-        args.block_tiled_self_attn_global_rope_threshold_vertical)
+        args.block_tiled_self_attn_global_rope_threshold_vertical
+        if args.block_tiled_self_attn_global_rope_threshold_vertical is not None
+        else default_tile_h)
     global_rope_threshold_x = (
-        args.block_tiled_self_attn_global_rope_threshold_horizontal)
+        args.block_tiled_self_attn_global_rope_threshold_horizontal
+        if args.block_tiled_self_attn_global_rope_threshold_horizontal is not None
+        else default_tile_w)
     prompt_base_size = (
         args.prompt_base_size
         if args.prompt_base_size is not None
         else prompt_base_size_for_variant(args.model_variant))
-    ar_max_relative_y = MODEL_VARIANTS[
-        args.model_variant]["ar_max_relative_y"]
-    ar_max_relative_x = MODEL_VARIANTS[
-        args.model_variant]["ar_max_relative_x"]
     attention_tile_height = (
         args.block_tiled_self_attn_tile_height
         if args.block_tiled_self_attn_tile_height is not None
-        else MODEL_VARIANTS[args.model_variant]["attention_tile_height"])
+        else default_tile_h)
     attention_tile_width = (
         args.block_tiled_self_attn_tile_width
         if args.block_tiled_self_attn_tile_width is not None
-        else MODEL_VARIANTS[args.model_variant]["attention_tile_width"])
+        else default_tile_w)
 
     context = context_null = None
     restart_scheduler = restart_timesteps = restart_sigmas = None
    
     context, context_null = prepare_text_context(
         model, prompt, args.negative_prompt, text_offload_model)
-    restart_scheduler, restart_timesteps, restart_sigmas = make_dpmpp_scheduler(
-        model, sample_steps, sample_shift)
+    restart_scheduler, restart_timesteps, restart_sigmas = make_sampling_scheduler(
+        model, sample_steps, sample_shift, args.sample_solver)
     if args.offload_model and (args.t5_fsdp or args.dit_fsdp):
         onload_dit_models(model)
 
@@ -1164,7 +1189,7 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
             args.round_noise_steps, sample_steps)
         clean_latent, seq_len, resize_metadata = (
             create_refinement_noise_latent(
-                model, prompt_base_size, encode_size, frame_num))
+                model, prompt_base_size, encode_size, frame_num, generator=generator))
         prompt_base_latent_cpu = None
         prompt_base_latent_shape = None
         input_resize_mode = "direct_noise"
@@ -1177,12 +1202,12 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
                 resize_metadata["size"])
     else:
         base_latent, base_seq_len, _ = create_prompt_noise_latent(
-            model, prompt_base_size, frame_num)
+            model, prompt_base_size, frame_num, generator=generator)
         if is_main_process():
             logging.info("Generating prompt-conditioned base latent at %s",
                          prompt_base_size)
-        base_scheduler, base_timesteps, base_sigmas = make_unipc_scheduler(
-            model, sample_steps, sample_shift)
+        base_scheduler, base_timesteps, base_sigmas = make_sampling_scheduler(
+            model, sample_steps, sample_shift, args.sample_solver)
         set_block_tiled_self_attention(
             model,
             False,
@@ -1229,6 +1254,7 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
         "prompt_base_size": prompt_base_size,
         "prompt_base_latent_shape": prompt_base_latent_shape,
         "input_resize_mode": input_resize_mode,
+        "training_reference_size": MODEL_VARIANTS[args.model_variant]["training_reference_size"],
         "input_frame_count": video_metadata.get("input_frame_count", frame_num),
         "model_variant": args.model_variant,
         "block_tiled_self_attn": args.block_tiled_self_attn,
@@ -1292,7 +1318,8 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
                 sample_steps=sample_steps,
                 guide_scale=guide_scale,
                 offload_model=step_offload_model,
-                y=None)
+                y=None,
+                generator=generator)
 
     if args.offload_model:  
         offload_dit_models(model)
@@ -1307,6 +1334,10 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
                 "prompt": prompt,
                 "prompt_index": prompt_index,
                 "run_seed": args.run_seed,
+                "sample_solver": args.sample_solver,
+                "sample_steps": sample_steps,
+                "round_noise_steps": args.round_noise_steps,
+                "sample_shift": sample_shift,
             },
         }
         output_latent.parent.mkdir(parents=True, exist_ok=True)
@@ -1395,6 +1426,9 @@ def parse_args():
         "sampled at --fps (defaults to the model config and is trimmed "
         "to 4n+1).")
     parser.add_argument("--sample_steps", type=int, default=None)
+    parser.add_argument("--sample_solver", choices=("unipc", "dpm++"),
+                        default="unipc",
+                        help="Upstream Wan solver for both base and refinement.")
     parser.add_argument(
         "--round_noise_steps",
         type=int,
@@ -1419,23 +1453,23 @@ def parse_args():
         type=int,
         default=None,
         help="Inner self-attention tile width in transformer patch-token "
-        "units. Defaults to 21 for Wan2.1 1.3B and 32 otherwise.")
+        "units. Defaults to 20% of the training-reference token width.")
     parser.add_argument(
         "--block_tiled_self_attn_tile_height",
         type=int,
         default=None,
         help="Inner self-attention tile height in transformer patch-token "
-        "units. Defaults to 12 for Wan2.1 1.3B and 18 otherwise.")
+        "units. Defaults to 20% of the training-reference token height.")
     parser.add_argument(
         "--block_tiled_self_attn_global_rope_threshold_horizontal",
         type=float,
-        default=16,
-        help="Horizontal uncompressed distance threshold in transformer patch-token units.")
+        default=None,
+        help="Horizontal per-side uncompressed band in tokens. Defaults to 20% of the training-reference token width.")
     parser.add_argument(
         "--block_tiled_self_attn_global_rope_threshold_vertical",
         type=float,
-        default=9,
-        help="Vertical uncompressed distance threshold in transformer patch-token units.")
+        default=None,
+        help="Vertical per-side uncompressed band in tokens. Defaults to 20% of the training-reference token height.")
     parser.add_argument("--base_seed", type=int, default=-1)
     parser.add_argument("--device_id", type=int, default=0)
     parser.add_argument("--rank", type=int, default=0)

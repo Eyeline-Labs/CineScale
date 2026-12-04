@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run base Wan2.2 T2V at 720p, 1080p, 1440p, 1800p, and 4K. Every run derives
-# its initial latent noise from the same seeded 4K Gaussian field.
+# Run base Wan2.2 T2V at 720p, 1080p, 1440p, 1800p, and 4K. Each run samples
+# seeded Gaussian noise directly at its target latent size.
 # Override any setting by exporting it before running this script.
 # Additional generate.py arguments can be placed after the script name.
 
@@ -15,7 +15,6 @@ FRAME_NUM="${FRAME_NUM:-41}"
 SAMPLE_STEPS="${SAMPLE_STEPS:-40}"
 GPU_IDS="${GPU_IDS:-0,1,2,3,4}"
 NPROC_PER_NODE="${NPROC_PER_NODE:-5}"
-NOISE_REFERENCE_SIZE="3840*2160"
 SKIP_EXISTING="${SKIP_EXISTING:-true}"
 START_RESOLUTION="${START_RESOLUTION:-}"
 DECODE_GPU_ID="${DECODE_GPU_ID:-${GPU_IDS%%,*}}"
@@ -65,7 +64,7 @@ for resolution in "${RESOLUTIONS[@]}"; do
     continue
   fi
   if [[ "${SKIP_EXISTING}" != "true" || ! -s "${latent_file}" ]]; then
-    echo "Generating ${label} latent with 4K-coupled Gaussian noise"
+    echo "Generating ${label} latent with target-resolution Gaussian noise"
     CUDA_VISIBLE_DEVICES="${GPU_IDS}" \
     PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
     torchrun --standalone --nproc_per_node="${NPROC_PER_NODE}" \
@@ -73,7 +72,6 @@ for resolution in "${RESOLUTIONS[@]}"; do
       --task t2v-A14B \
       --ckpt_dir "${CKPT_DIR}" \
       --size "${resolution}" \
-      --noise_reference_size "${NOISE_REFERENCE_SIZE}" \
       --save_file "${output_file}" \
       --save_latent_only \
       --base_seed "${BASE_SEED}" \

@@ -14,7 +14,7 @@ import torch.cuda.amp as amp
 import torch.distributed as dist
 from tqdm import tqdm
 
-from .distributed.fsdp import free_model, shard_model
+from .distributed.fsdp import shard_model
 from .distributed.sequence_parallel import sp_attn_forward, sp_dit_forward
 from .distributed.util import get_world_size
 from .modules.model import WanModel
@@ -26,41 +26,6 @@ from .utils.fm_solvers import (
     retrieve_timesteps,
 )
 from .utils.fm_solvers_unipc import FlowUniPCMultistepScheduler
-
-
-def _normalized_area_downsample(noise, target_h, target_w):
-    """Apply an orthonormal area downsampling map to white Gaussian noise."""
-    source_h, source_w = noise.shape[-2:]
-    if target_h > source_h or target_w > source_w:
-        raise ValueError(
-            "Noise reference must not be smaller than the output: "
-            f"reference latent {source_h}x{source_w}, "
-            f"target latent {target_h}x{target_w}.")
-    if (target_h, target_w) == (source_h, source_w):
-        return noise
-
-    device = noise.device
-    y_edges = torch.div(
-        torch.arange(target_h + 1, device=device) * source_h,
-        target_h,
-        rounding_mode='floor')
-    x_edges = torch.div(
-        torch.arange(target_w + 1, device=device) * source_w,
-        target_w,
-        rounding_mode='floor')
-    integral = torch.nn.functional.pad(
-        noise.cumsum(-2).cumsum(-1), (1, 0, 1, 0))
-    y0, y1 = y_edges[:-1], y_edges[1:]
-    x0, x1 = x_edges[:-1], x_edges[1:]
-    cell_sums = (
-        integral[..., y1[:, None], x1[None, :]]
-        - integral[..., y0[:, None], x1[None, :]]
-        - integral[..., y1[:, None], x0[None, :]]
-        + integral[..., y0[:, None], x0[None, :]])
-    cell_area = (
-        (y1 - y0)[:, None] * (x1 - x0)[None, :]
-    ).to(noise.dtype)
-    return cell_sums / cell_area.sqrt()
 
 
 class WanT2V:
@@ -77,7 +42,6 @@ class WanT2V:
         t5_cpu=False,
         init_on_cpu=True,
         convert_model_dtype=False,
-        dit_pre_configure_fn=None,
     ):
         r"""
         Initializes the Wan text-to-video generation model components.
@@ -136,9 +100,6 @@ class WanT2V:
         logging.info(f"Creating WanModel from {checkpoint_dir}")
         self.low_noise_model = WanModel.from_pretrained(
             checkpoint_dir, subfolder=config.low_noise_checkpoint)
-        if dit_pre_configure_fn is not None:
-            self.low_noise_model = dit_pre_configure_fn(
-                "low_noise_model", self.low_noise_model)
         self.low_noise_model = self._configure_model(
             model=self.low_noise_model,
             use_sp=use_sp,
@@ -148,9 +109,6 @@ class WanT2V:
 
         self.high_noise_model = WanModel.from_pretrained(
             checkpoint_dir, subfolder=config.high_noise_checkpoint)
-        if dit_pre_configure_fn is not None:
-            self.high_noise_model = dit_pre_configure_fn(
-                "high_noise_model", self.high_noise_model)
         self.high_noise_model = self._configure_model(
             model=self.high_noise_model,
             use_sp=use_sp,
@@ -253,7 +211,6 @@ class WanT2V:
                  n_prompt="",
                  seed=-1,
                  offload_model=True,
-                 noise_reference_size=None,
                  latent_save_path=None,
                  decode_video=True):
         r"""
@@ -282,9 +239,6 @@ class WanT2V:
                 Random seed for noise generation. If -1, use random seed.
             offload_model (`bool`, *optional*, defaults to True):
                 If True, offloads models to CPU during generation to save VRAM
-            noise_reference_size (`tuple[int]`, *optional*):
-                If supplied, sample seeded noise at this maximum resolution
-                and derive the output noise with normalized area downsampling.
             latent_save_path (`str`, *optional*):
                 If supplied, atomically save the final denoised latent and
                 generation metadata before VAE decoding.
@@ -339,22 +293,11 @@ class WanT2V:
             context = [t.to(self.device) for t in context]
             context_null = [t.to(self.device) for t in context_null]
 
-        noise_shape = target_shape
-        if noise_reference_size is not None:
-            noise_shape = (
-                target_shape[0],
-                target_shape[1],
-                noise_reference_size[1] // self.vae_stride[1],
-                noise_reference_size[0] // self.vae_stride[2],
-            )
         initial_noise = torch.randn(
-            *noise_shape,
+            *target_shape,
             dtype=torch.float32,
             device=self.device,
             generator=seed_g)
-        if noise_reference_size is not None:
-            initial_noise = _normalized_area_downsample(
-                initial_noise, target_shape[2], target_shape[3])
         noise = [initial_noise]
 
         @contextmanager
@@ -431,23 +374,16 @@ class WanT2V:
 
             x0 = latents
 
-        # The FSDP no_sync contexts must exit before model storage is released.
-        # Sampling is complete, so explicitly free both experts instead of
-        # transferring them to CPU and retaining their wrappers.
-        del model, latent_model_input, timestep
-        del noise_pred_cond, noise_pred_uncond, noise_pred, temp_x0
-        del no_sync_low_noise, no_sync_high_noise
-        del noise, latents, sample_scheduler, arg_c, arg_null
-        del context, context_null
-        low_noise_model = self.low_noise_model
-        high_noise_model = self.high_noise_model
-        self.low_noise_model = None
-        self.high_noise_model = None
-        free_model(low_noise_model)
-        free_model(high_noise_model)
-        del low_noise_model, high_noise_model
-        gc.collect()
-        torch.cuda.empty_cache()
+        # Preserve upstream pipeline reuse: keep both experts after sampling.
+        # Latent-only CLI runs exit before the separate decoder is launched.
+        if offload_model:
+            self.low_noise_model.cpu()
+            self.high_noise_model.cpu()
+            torch.cuda.empty_cache()
+        del noise, latents, sample_scheduler
+        if offload_model:
+            gc.collect()
+            torch.cuda.synchronize()
         if dist.is_initialized():
             dist.barrier()
 
@@ -468,9 +404,6 @@ class WanT2V:
                         "size": tuple(size),
                         "frame_num": frame_num,
                         "seed": seed,
-                        "noise_reference_size": (
-                            tuple(noise_reference_size)
-                            if noise_reference_size is not None else None),
                         "sample_solver": sample_solver,
                         "sampling_steps": sampling_steps,
                         "shift": shift,

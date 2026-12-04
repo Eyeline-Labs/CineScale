@@ -1,7 +1,6 @@
 # Copyright 2024-2025 The Alibaba Wan Team Authors. All rights reserved.
 import torch
 import torch.distributed as dist
-import torch.distributed.nn.functional as dist_nn_f
 
 
 def init_distributed_group():
@@ -36,8 +35,6 @@ def all_gather(tensor):
     world_size = dist.get_world_size()
     if world_size == 1:
         return [tensor]
-    if torch.is_grad_enabled() and tensor.requires_grad:
-        return list(dist_nn_f.all_gather(tensor))
     tensor_list = [torch.empty_like(tensor) for _ in range(world_size)]
     torch.distributed.all_gather(tensor_list, tensor)
     return tensor_list

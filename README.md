@@ -117,6 +117,54 @@ torchrun --standalone --nproc_per_node=5 CineScale/Wan2.2/cinescale.py \
   --offload_model true 
 ```
 
+### Upstream alignment
+
+CineScale uses upstream UniPC by default for both base generation and refinement;
+`--sample_solver dpm++` selects upstream second-order DPM++. Diffusion latents stay
+FP32 independently of VAE decode precision. Tiled VAE decoding remains enabled
+for lower memory use. See the [source alignment audit](Wan2.2/UPSTREAM_ALIGNMENT.md)
+for retained extensions, numerical checks, and comparison limitations.
+
+### CineScale resolution sweep
+
+Run the same prompts and seed at 1080p, 1440p, 1800p, and 4K:
+
+```bash
+CKPT_DIR=/path/to/Wan2.2-T2V-A14B \
+PROMPTS_JSON=Wan2.2/prompts.json \
+bash Wan2.2/run_cinescale_resolutions.sh
+```
+
+Pass one prompt directly with `--prompt` (takes precedence over `PROMPTS_JSON`):
+
+```bash
+CKPT_DIR=/path/to/Wan2.2-T2V-A14B \
+OUTPUT_ROOT=Wan2.2/my_prompt_outputs \
+bash Wan2.2/run_cinescale_resolutions.sh --prompt "A cinematic aerial shot of a coastal city at sunset."
+```
+
+Defaults are five GPUs, 41 frames, 40 sampling steps, and 25 refinement steps.
+For a single prompt, resolution-named files are saved directly under
+`OUTPUT_ROOT`, for example `3200x1800.pt` and `3200x1800.mp4`, matching
+the coupled sweep layout. For multiple prompts, a prompt index is appended
+(e.g. `3200x1800_0001.mp4`) to prevent collisions. Prompt JSON metadata and
+a hidden `.latent_work` staging directory also live under `OUTPUT_ROOT`.
+Existing files in the previous nested layout are left untouched.
+Completed videos are skipped and existing latents are reused for decoding.
+Set `START_RESOLUTION=2560x1440` to resume at 1440p, or `SKIP_EXISTING=false`
+to regenerate. Use a new output root when changing generation settings.
+The prompt list is saved and checked when resuming.
+
+Override `GPU_IDS`, `NPROC_PER_NODE`, `BASE_SEED`, `FRAME_NUM`, `SAMPLE_STEPS`,
+`ROUND_NOISE_STEPS`, `OUTPUT_ROOT`, or `MODEL_VARIANT` through the environment.
+Set `NPROC_PER_NODE=1` for a single-process run. Additional CineScale options
+can follow the script name; sweep-managed options take precedence.
+The same seed is reset per prompt and resolution, with fresh Gaussian
+refinement noise sampled directly at the target latent size. Base Wan2.2
+resolution sweeps also sample directly at each target size.
+Target dimensions follow CineScale's aspect-ratio preservation and latent-grid
+alignment, so the decoded size can differ slightly from the resolution label.
+
 ### Video-to-Video (V2V)
 
 Add `--input_video` to refine an existing video. The prompt in `prompts.json`
@@ -164,10 +212,24 @@ sampling steps, and shift 5.0 unless those settings are overridden.
 
 Wan2.1 T2V-1.3B checkpoints are supported through the single-DiT path. Its
 standard checkpoint layout can be detected automatically, or selected
-explicitly. It generates its prompt base at `832*480` while using the same
-80-by-45 maximum-reference grid as Wan2.2 A14B, with 21-by-12 query tiles,
-horizontal/vertical thresholds of 16/9, and maximum zero-based relative
-offsets `x=79` and `y=44`:
+explicitly. It generates its prompt base at `832*480`.
+
+Attention defaults derive from each model's training-reference resolution and
+VAE/patch strides. Maximum relative RoPE offsets equal token-grid dimensions
+minus one. Query tiles and per-side bands each use 20% of (maximum offset + 1),
+rounded to the nearest token, half up. Output size and `--prompt_base_size`
+overrides do not change this reference. Explicit tile/band overrides remain
+supported; bands are clipped at image edges and to the available RoPE budget.
+
+| Model | Reference pixels W × H | Maximum offset x / y | Query tile W × H | Band horizontal / vertical |
+|---|---|---|---|---|
+| A14B | 1280 × 720 | 79 / 44 | 16 × 9 | 16 / 9 |
+| TI2V-5B | 1280 × 704 | 39 / 21 | 8 × 4 | 8 / 4 |
+| T2V-1.3B | 832 × 480 | 51 / 29 | 10 × 6 | 10 / 6 |
+
+For A14B, the full uncompressed region is 48 × 27 tokens, including bands.
+
+Example for 1.3B:
 
 ```bash
 CUDA_VISIBLE_DEVICES=0,1,2,3 \
