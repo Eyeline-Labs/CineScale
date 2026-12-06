@@ -1,0 +1,3 @@
+# Install after requirements.txt for the torchrun weight-sharded CineScale path.
+# This pinned Diffusers revision defines MiniMaxH3Transformer3DModel._tp_plan.
+diffusers @ git+https://github.com/huggingface/diffusers.git@f982295e2833b737f19b48de06cf1311aafb7462

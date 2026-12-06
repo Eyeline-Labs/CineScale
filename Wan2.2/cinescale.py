@@ -483,7 +483,8 @@ def set_block_tiled_self_attention(model, enabled, tile_height, tile_width,
                                    global_rope_threshold_y,
                                    global_rope_threshold_x,
                                    max_relative_y=44,
-                                   max_relative_x=79):
+                                   max_relative_x=79,
+                                   compress_rope=True):
     if enabled and min(tile_height, tile_width) <= 0:
         raise ValueError(
             "Block tiled self-attention tile must be positive."
@@ -507,6 +508,7 @@ def set_block_tiled_self_attention(model, enabled, tile_height, tile_width,
                 global_rope_threshold_x)
             block.self_attn.block_tiled_attn_max_relative_y = max_relative_y
             block.self_attn.block_tiled_attn_max_relative_x = max_relative_x
+            block.self_attn.block_tiled_attn_compress_rope = compress_rope
 
     for _, dit_model in unique_dit_models(model):
         set_model_block_tiling(dit_model)
@@ -833,8 +835,7 @@ def denoise_trajectory(model,
             disable=not is_main_process()):
         if step_callback is not None:
             step_callback(i)
-        with torch.no_grad(), torch.amp.autocast("cuda",
-                                                 dtype=model.param_dtype):
+        with torch.no_grad(), torch.amp.autocast("cuda", dtype=model.param_dtype):
             flow, _, _ = predict_cond_uncond(
                 model,
                 latent,
@@ -855,9 +856,11 @@ def denoise_trajectory(model,
                 flow.unsqueeze(0),
                 timestep,
                 latent.unsqueeze(0),
-                return_dict=False)[0].squeeze(0).detach()
+                return_dict=False)[0].squeeze(0)
+            latent = latent.detach()
 
     return latent, flow
+
 
 def save_video_tensor(video, save_path, fps):
     try:
@@ -1265,6 +1268,10 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
             global_rope_threshold_y, global_rope_threshold_x),
         "block_tiled_self_attn_max_relative": (
             ar_max_relative_y, ar_max_relative_x),
+        # Video input is used only to initialize the latent.  It follows the
+        # normal no-gradient CineScale denoising path below.
+        "v2v_data_consistency_optimization": False,
+        "video_latent_initialization": args.input_video is not None,
     }
     if full_restart:
         metadata["base_generation_skipped"] = True
@@ -1305,6 +1312,10 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
                 offload_model=step_offload_model,
                 y=None)
         else:
+            # This is used for both prompt-only generation and video-input
+            # refinement: the video path has already supplied clean_latent,
+            # and denoise() performs the standard noise injection followed by
+            # no-gradient CineScale denoising with the configured RoPE mode.
             final_latent, start_index = denoise(
                 model=model,
                 clean_latent=final_latent,
@@ -1359,6 +1370,10 @@ def parse_args():
         "--prompts_json",
         default=str(ROOT / "prompts.json"),
         help="JSON file containing a top-level 'prompts' list.")
+    parser.add_argument(
+        "--prompt",
+        default=None,
+        help="Run exactly one prompt. Overrides --prompts_json.")
     parser.add_argument(
         "--output_dir",
         default="CineScale/batch_latents",
@@ -1531,7 +1546,9 @@ def main():
         return
     if args.input_video is not None and not Path(args.input_video).is_file():
         raise FileNotFoundError(f"Input video does not exist: {args.input_video}")
-    prompts = load_prompts(args.prompts_json)
+    if args.prompt is not None and not args.prompt.strip():
+        raise ValueError("--prompt must be non-empty.")
+    prompts = [args.prompt] if args.prompt is not None else load_prompts(args.prompts_json)
 
     rank, _, _ = setup_distributed(args)
 
@@ -1563,8 +1580,11 @@ def main():
     output_dir = Path(args.output_dir)
     if is_main_process():
         output_dir.mkdir(parents=True, exist_ok=True)
-        logging.info("Loaded %d prompts from %s", len(prompts),
-                     args.prompts_json)
+        if args.prompt is not None:
+            logging.info("Loaded one prompt from --prompt")
+        else:
+            logging.info("Loaded %d prompts from %s", len(prompts),
+                         args.prompts_json)
     if dist.is_initialized():
         dist.barrier()
 

@@ -165,6 +165,24 @@ resolution sweeps also sample directly at each target size.
 Target dimensions follow CineScale's aspect-ratio preservation and latent-grid
 alignment, so the decoded size can differ slightly from the resolution label.
 
+The direct Wan baseline sweep also accepts the same prompt-list format and
+flat indexed output layout:
+
+```bash
+PROMPTS_JSON=Wan2.2/prompts_120.json \
+OUTPUT_ROOT=Wan2.2/coupled_resolution_outputs \
+bash Wan2.2/run_coupled_resolutions.sh
+```
+
+With multiple prompts, files are named like `3200x1800_0001.mp4`; with one
+prompt, they keep the simpler `3200x1800.mp4` naming. A direct `--prompt` can
+be used instead of `PROMPTS_JSON`.
+
+The baseline sweep enables query-tiled self-attention with standard,
+uncompressed Wan RoPE. It remains direct target-resolution Wan generation and
+does not add CineScale's 720p base generation, latent upscaling, refinement,
+or RoPE compression.
+
 ### Video-to-Video (V2V)
 
 Add `--input_video` to refine an existing video. The prompt in `prompts.json`

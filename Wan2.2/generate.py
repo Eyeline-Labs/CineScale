@@ -21,6 +21,18 @@ from wan.utils.prompt_extend import DashScopePromptExpander, QwenPromptExpander
 from wan.utils.utils import merge_video_audio, save_video, str2bool
 
 
+def configure_baseline_tiled_attention(name, model):
+    """Enable memory-bounded query tiling while retaining ordinary RoPE."""
+    for block in model.blocks:
+        block.self_attn.block_tiled_attn_enabled = True
+        block.self_attn.block_tiled_attn_tile_h = 9
+        block.self_attn.block_tiled_attn_tile_w = 16
+        block.self_attn.block_tiled_attn_compress_rope = False
+        block.self_attn.block_tiled_attn_global_rope_threshold_y = 9
+        block.self_attn.block_tiled_attn_global_rope_threshold_x = 16
+    return model
+
+
 EXAMPLE_PROMPT = {
     "t2v-A14B": {
         "prompt":
@@ -176,6 +188,12 @@ def _parse_args():
         type=str,
         default="",
         help="The negative prompt used for classifier-free guidance.")
+    parser.add_argument(
+        "--block_tiled_self_attn",
+        type=str2bool,
+        default=False,
+        help="Use query-tiled self-attention. Baseline sweep enables this "
+        "with standard, uncompressed RoPE.")
     parser.add_argument(
         "--use_prompt_extend",
         action="store_true",
@@ -428,6 +446,9 @@ def generate(args):
             use_sp=(args.ulysses_size > 1),
             t5_cpu=args.t5_cpu,
             convert_model_dtype=args.convert_model_dtype,
+            dit_pre_configure_fn=(
+                configure_baseline_tiled_attention
+                if args.block_tiled_self_attn else None),
         )
 
         logging.info(f"Generating video ...")

@@ -116,6 +116,7 @@ class WanSelfAttention(nn.Module):
         self.qk_norm = qk_norm
         self.eps = eps
         self.block_tiled_attn_enabled = False
+        self.block_tiled_attn_compress_rope = True
         self.block_tiled_attn_tile_h = 0
         self.block_tiled_attn_tile_w = 0
         self.block_tiled_attn_global_rope_threshold = 24.0
@@ -305,6 +306,8 @@ class WanSelfAttention(nn.Module):
 
         def global_rope_indices(frame_idx, y_idx, x_idx, tile_y_min,
                                 tile_y_max, tile_x_min, tile_x_max):
+            if not self.block_tiled_attn_compress_rope:
+                return frame_idx, y_idx, x_idx, freqs
             return (
                 frame_idx,
                 warp_axis_positions(y_idx, tile_y_min, tile_y_max, h - 1,

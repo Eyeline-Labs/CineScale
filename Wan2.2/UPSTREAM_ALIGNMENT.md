@@ -61,6 +61,11 @@ algorithm and tiled VAE decoding, these supporting extensions remain:
 | `wan/text2video_single.py`, `wan/configs/wan_t2v_1_3B.py` | Added Wan2.1 single-DiT support |
 | `cinescale.py`, sweep scripts | Two-stage inference, optional V2V, output/resume handling |
 
+The coupled baseline sweep enables the same query-tiled attention executor for
+direct high-resolution Wan generation, but sets `compress_rope=False`, so
+queries and keys retain ordinary Wan RoPE coordinates. CineScale keeps its
+compressed-RoPE setting during high-resolution refinement.
+
 Text-to-video
 CineScale does not use image-conditioning masks or frame-visibility changes.
 The local VAE implementations, T5 encoder, FlashAttention wrapper, solver source,

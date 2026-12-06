@@ -42,6 +42,7 @@ class WanT2V:
         t5_cpu=False,
         init_on_cpu=True,
         convert_model_dtype=False,
+        dit_pre_configure_fn=None,
     ):
         r"""
         Initializes the Wan text-to-video generation model components.
@@ -100,6 +101,9 @@ class WanT2V:
         logging.info(f"Creating WanModel from {checkpoint_dir}")
         self.low_noise_model = WanModel.from_pretrained(
             checkpoint_dir, subfolder=config.low_noise_checkpoint)
+        if dit_pre_configure_fn is not None:
+            self.low_noise_model = dit_pre_configure_fn(
+                "low_noise_model", self.low_noise_model)
         self.low_noise_model = self._configure_model(
             model=self.low_noise_model,
             use_sp=use_sp,
@@ -109,6 +113,9 @@ class WanT2V:
 
         self.high_noise_model = WanModel.from_pretrained(
             checkpoint_dir, subfolder=config.high_noise_checkpoint)
+        if dit_pre_configure_fn is not None:
+            self.high_noise_model = dit_pre_configure_fn(
+                "high_noise_model", self.high_noise_model)
         self.high_noise_model = self._configure_model(
             model=self.high_noise_model,
             use_sp=use_sp,
