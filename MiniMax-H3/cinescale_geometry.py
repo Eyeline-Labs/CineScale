@@ -53,19 +53,32 @@ def training_rope_spans(width=1344, height=768):
     return (token_h - 1) * step_h, (token_w - 1) * step_w
 
 
-def training_rope_axes(width=1344, height=768):
-    """Return native H3 spatial RoPE origins and steps for height and width."""
+def training_rope_steps(width=1344, height=768):
+    """Return native H3 spatial RoPE steps for height and width."""
     validate_canvas(width, height)
     latent_h, latent_w = height // 16, width // 16
     token_h, token_w = height // 32, width // 32
     sqrt_area = math.sqrt(latent_h * latent_w)
     ratio_h = latent_h / sqrt_area
     ratio_w = latent_w / sqrt_area
-    origin_h = (1.0 - ratio_h) * 16.0
-    origin_w = (1.0 - ratio_w) * 16.0
     step_h = 32.0 * ratio_h / token_h
     step_w = 32.0 * ratio_w / token_w
-    return origin_h, step_h, origin_w, step_w
+    return step_h, step_w
+
+
+def training_rope_bounds(width=1344, height=768):
+    """Return inclusive native H3 spatial RoPE coordinate bounds."""
+    validate_canvas(width, height)
+    latent_h, latent_w = height // 16, width // 16
+    token_h, token_w = height // 32, width // 32
+    sqrt_area = math.sqrt(latent_h * latent_w)
+    ratio_h, ratio_w = latent_h / sqrt_area, latent_w / sqrt_area
+    low_h, low_w = (1.0 - ratio_h) * 16.0, (1.0 - ratio_w) * 16.0
+    step_h = 32.0 * ratio_h / token_h
+    step_w = 32.0 * ratio_w / token_w
+    high_h = low_h + (token_h - 1) * step_h
+    high_w = low_w + (token_w - 1) * step_w
+    return (low_h, high_h), (low_w, high_w)
 
 
 def training_tile_geometry(width=1344, height=768, fraction=0.2):

@@ -28,9 +28,11 @@ The input video must contain exactly `--num_frames` frames at H3's 24 fps and
 use a frame count accepted by H3. The driver encodes it once. For prompt-only
 generation it retains H3's native video latent directly. Both routes resize
 the video latent spatially, add noise at the start of the final
-`--round_noise_steps` (30 by default), and run H3's video schedule tail. The audio latent is
-kept from native generation; with an input video, audio is sampled from noise
-during refinement. The resulting H3 audio is muxed into the MP4.
+`--round_noise_steps` (30 by default), and run H3's video schedule tail. For
+prompt-only runs, the native base audio latent is noised to the matching audio
+schedule suffix and denoised during refinement; it is never spatially resized.
+With an input video, audio is generated from noise during refinement. The
+resulting H3 audio is muxed into the MP4.
 
 H3's internal video canvas must be divisible by 32 in each spatial dimension.
 The driver rounds each requested dimension up to a valid canvas, then center
@@ -38,26 +40,47 @@ crops the decoded frames to the requested output size. For example, a
 1920×1080 output uses a 1920×1088 internal canvas.
 
 The query tile and each spatial halo use the trained H3 token geometry
-(`5×8` tokens). In the tiled path, video spatial coordinates are rebuilt with
-the native 768p H3 spacing, so query tokens and halo keys retain that spacing
-at every output resolution. Only remote video keys outside the halo are
-linearly remapped; the leftmost remote key relative to the rightmost query and
-the rightmost remote key relative to the leftmost query are bounded by H3's
-native maximum RoPE offsets, independently for height and width. Video temporal
-coordinates and all text/audio coordinates are unchanged. The single-process path supports CPU offloading on one GPU, or a
+(`5×8` tokens). For each tile, CineScale expands the video query and key
+spatial coordinates around that tile's original H3 coordinate center, scaling
+neighbor spacing to the native 768p spacing. Remote video keys beyond the halo
+are linearly remapped so their offsets stay within H3's native maximum RoPE
+offsets, independently for height and width. This lets each video query tile
+use one standard joint-attention call with a single query rotation. Temporal
+coordinates and text/audio key coordinates remain unchanged; video-query
+positions shift away from the tile center, so their attention to text/audio is
+not exactly the original H3 geometry. Text/audio queries retain baseline H3
+attention. The single-process path supports CPU offloading on one GPU, or a
 two-GPU component split with Qwen text conditioning on the second visible GPU
 and the H3 denoiser/VAE on the first. The torchrun path shards transformer
 weights with tensor parallelism; it does not shard the video-token sequence or
 tiled-attention activations. Neither path has been validated on the full
 checkpoint in this checkout.
 
-To sweep 1080p through 4K with a JSON file containing a `prompts` list:
+To sweep 1080p through 4K with a JSON file containing a `prompts` list, first
+run `run_baseline_resolutions.sh` at its default `1344*768` start resolution.
+The CineScale sweep reuses each prompt's `1344x768_0001.mp4` baseline video
+from `BASELINE_ROOT` (default: `MiniMax-H3/baseline_outputs`) as its input, so
+it does not generate the native base video again. Set `BASELINE_ROOT` if the
+baseline videos were written elsewhere. The baseline prompt snapshot must
+match the CineScale prompt list.
+
+```bash
+GPU_IDS=0,1 NPROC_PER_NODE=2 \
+CKPT_DIR="$HOME/MiniMax-H3-weights" \
+PROMPTS_JSON="$HOME/CineScale/Wan2.2/prompts_10.json" \
+OUTPUT_ROOT="$HOME/CineScale/h3_baseline_output" \
+BASE_SEED=42 SKIP_EXISTING=true \
+bash MiniMax-H3/run_baseline_resolutions.sh
+```
+
+Then run the CineScale sweep:
 
 ```bash
 GPU_IDS=0 NPROC_PER_NODE=1 \
 CKPT_DIR="$HOME/MiniMax-H3-weights" \
 PROMPTS_JSON="$HOME/CineScale/Wan2.2/prompts_10.json" \
 OUTPUT_ROOT="$HOME/CineScale/h3_cinescale_output" \
+BASELINE_ROOT="$HOME/CineScale/h3_baseline_output" \
 BASE_SEED=42 SKIP_EXISTING=true \
 bash MiniMax-H3/run_cinescale_resolutions.sh
 ```

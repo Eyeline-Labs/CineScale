@@ -2,8 +2,9 @@
 """Evaluate a directory of videos with VBench and write one JSON report.
 
 When --prompts is provided, it must be a JSON object mapping each video
-filename to its text prompt. The ViCLIP-backed ``overall_consistency`` metric
-is then enabled automatically unless --dimensions is supplied explicitly.
+filename or filename suffix (for example ``0001``) to its text prompt. The
+ViCLIP-backed ``overall_consistency`` metric is then enabled automatically
+unless --dimensions is supplied explicitly.
 """
 
 import argparse
@@ -55,7 +56,7 @@ def parse_args():
         "--prompts",
         type=Path,
         default=None,
-        help="Optional JSON object mapping video filename to text prompt. "
+        help="Optional JSON object mapping video filename or trailing ID to text prompt. "
         "Supplying this enables ViCLIP overall_consistency by default.")
     parser.add_argument(
         "--dimensions",
@@ -105,22 +106,43 @@ def normalize_prompts(prompt_path, videos, destination):
                for key, value in data.items()):
         raise ValueError("Every prompt key and value must be a non-empty string.")
 
-    # Accept either bare filenames or paths, but reject ambiguous basenames.
+    # Prefer an exact filename or path basename; otherwise match a trailing
+    # underscore-separated ID such as 0006 in 3200x1800_0006.mp4.
     by_name = {}
+    by_suffix = {}
     for key, prompt in data.items():
         name = Path(key).name
         if name in by_name and by_name[name] != prompt:
             raise ValueError(f"Conflicting prompts for filename: {name}")
         by_name[name] = prompt
+        suffix = Path(name).stem if Path(name).suffix.lower() in VIDEO_SUFFIXES else name
+        if suffix in by_suffix and by_suffix[suffix] != prompt:
+            raise ValueError(f"Conflicting prompts for suffix: {suffix}")
+        by_suffix[suffix] = prompt
 
-    missing = [video.name for video in videos if video.name not in by_name]
+    normalized = {}
+    missing = []
+    for video in videos:
+        if video.name in by_name:
+            normalized[video.name] = by_name[video.name]
+            continue
+        matches = [(suffix, prompt) for suffix, prompt in by_suffix.items()
+                   if video.stem == suffix or video.stem.endswith("_" + suffix)]
+        if not matches:
+            missing.append(video.name)
+            continue
+        longest = max(len(suffix) for suffix, _ in matches)
+        best = {prompt for suffix, prompt in matches if len(suffix) == longest}
+        if len(best) != 1:
+            raise ValueError(f"Ambiguous prompt suffix for video: {video.name}")
+        normalized[video.name] = best.pop()
+
     if missing:
         preview = ", ".join(missing[:10])
         suffix = " ..." if len(missing) > 10 else ""
         raise ValueError(
             f"Prompt JSON is missing {len(missing)} video(s): {preview}{suffix}")
 
-    normalized = {video.name: by_name[video.name] for video in videos}
     destination.write_text(
         json.dumps(normalized, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8")

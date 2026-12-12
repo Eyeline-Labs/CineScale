@@ -14,6 +14,7 @@ GPU_IDS="${GPU_IDS:-0,1,2,3,4}"
 NPROC_PER_NODE="${NPROC_PER_NODE:-5}"
 SKIP_EXISTING="${SKIP_EXISTING:-true}"
 START_RESOLUTION="${START_RESOLUTION:-}"
+START_PROMPT_INDEX="${START_PROMPT_INDEX:-1}"
 DECODE_GPU_ID="${DECODE_GPU_ID:-${GPU_IDS%%,*}}"
 VAE_DECODE_DTYPE="${VAE_DECODE_DTYPE:-fp32}"
 VAE_DECODE_TILE_WIDTH="${VAE_DECODE_TILE_WIDTH:-128}"
@@ -25,9 +26,15 @@ while (( $# )); do
   case "$1" in
     --prompt) (( $# >= 2 )) || { echo '--prompt requires text.' >&2; exit 2; }; DIRECT_PROMPT="$2"; HAS_DIRECT_PROMPT=1; shift 2 ;;
     --prompt=*) DIRECT_PROMPT="${1#--prompt=}"; HAS_DIRECT_PROMPT=1; shift ;;
+    --start-prompt) (( $# >= 2 )) || { echo '--start-prompt requires a 1-based prompt number.' >&2; exit 2; }; START_PROMPT_INDEX="$2"; shift 2 ;;
+    --start-prompt=*) START_PROMPT_INDEX="${1#--start-prompt=}"; shift ;;
     *) EXTRA_ARGS+=("$1"); shift ;;
   esac
 done
+[[ "${START_PROMPT_INDEX}" =~ ^[1-9][0-9]*$ ]] || {
+  echo 'START_PROMPT_INDEX must be a positive, 1-based prompt number.' >&2
+  exit 2
+}
 VAE_DECODE_ARGS=(--vae_decode_tile_width "${VAE_DECODE_TILE_WIDTH}")
 
 RESOLUTIONS=("1280*720" "1920*1080" "2560*1440" "3200*1800" "3840*2160")
@@ -62,11 +69,17 @@ PY
 
 shopt -s nullglob
 PROMPT_FILES=("${OUTPUT_ROOT}"/prompt_inputs/*.json)
+TOTAL_PROMPT_COUNT="${#PROMPT_FILES[@]}"
+if (( START_PROMPT_INDEX > TOTAL_PROMPT_COUNT )); then
+  echo "START_PROMPT_INDEX=${START_PROMPT_INDEX} exceeds the ${TOTAL_PROMPT_COUNT} prompts." >&2
+  exit 2
+fi
+PROMPT_FILES=("${PROMPT_FILES[@]:START_PROMPT_INDEX-1}")
 for resolution in "${RESOLUTIONS[@]}"; do
   label="${resolution//\*/x}"
   for prompt_file in "${PROMPT_FILES[@]}"; do
     prompt_id="${prompt_file##*/}"; prompt_id="${prompt_id%.json}"
-    output_stem="${label}"; (( ${#PROMPT_FILES[@]} > 1 )) && output_stem="${label}_${prompt_id}"
+    output_stem="${label}"; (( TOTAL_PROMPT_COUNT > 1 )) && output_stem="${label}_${prompt_id}"
     output_file="${OUTPUT_ROOT}/${output_stem}.mp4"; latent_file="${OUTPUT_ROOT}/${output_stem}.pt"
     if [[ "${SKIP_EXISTING}" == "true" && -s "${output_file}" ]]; then echo "Skipping ${output_stem}"; continue; fi
     if [[ "${SKIP_EXISTING}" != "true" || ! -s "${latent_file}" ]]; then

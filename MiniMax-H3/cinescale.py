@@ -17,7 +17,8 @@ import torch
 import torch.distributed as dist
 
 from cinescale_geometry import (padded_canvas, resize_video_latent_spatial,
-                                training_rope_axes, training_rope_spans,
+                                training_rope_bounds, training_rope_spans,
+                                training_rope_steps,
                                 training_tile_geometry)
 
 
@@ -44,8 +45,8 @@ class SpatialTiledAttention:
         self.tile_h, self.tile_w = tile_h, tile_w
         self.halo_h, self.halo_w = halo_h, halo_w
         self.max_rope_y, self.max_rope_x = training_rope_spans()
-        (self.native_origin_y, self.native_step_y,
-         self.native_origin_x, self.native_step_x) = training_rope_axes()
+        self.native_step_y, self.native_step_x = training_rope_steps()
+        self.rope_bounds_y, self.rope_bounds_x = training_rope_bounds()
         self.positions = None
         self.video_indices = None
         self.original_rope = transformer.rope.forward
@@ -79,50 +80,36 @@ class SpatialTiledAttention:
                 cos, sin = rotary_emb
                 output = torch.empty_like(q)
                 video_idx = owner.video_indices
-                video_start = int(video_idx[0])
                 positions = owner.positions
 
-                # Replace H3's resolution-normalized target coordinates with
-                # the native 768p coordinate spacing for video spatial axes.
-                # Text, audio, and temporal coordinates remain untouched.
+                # Keep the original target-grid positions here. Each spatial
+                # tile gets its own center-anchored expansion below; text,
+                # audio, and temporal coordinates remain untouched.
                 spatial_area = owner.grid_h * owner.grid_w
-                base_video_pos = positions.index_select(0, video_idx).clone()
-                local = torch.arange(spatial_area, device=q.device)
-                rows = (local // owner.grid_w).repeat(
-                    base_video_pos.shape[0] // spatial_area)
-                cols = (local % owner.grid_w).repeat(
-                    base_video_pos.shape[0] // spatial_area)
-                base_video_pos[:, 1] = (
-                    owner.native_origin_y + rows.to(base_video_pos.dtype) *
-                    owner.native_step_y)
-                base_video_pos[:, 2] = (
-                    owner.native_origin_x + cols.to(base_video_pos.dtype) *
-                    owner.native_step_x)
-                base_positions = positions.clone()
-                base_positions.index_copy_(0, video_idx, base_video_pos)
-                base_cos, base_sin = owner.original_rope(base_positions)
-                # H3 t2va packs [text | audio | video]. Nonvideo queries
-                # retain H3's full attention and original rotary coordinates.
-                if video_start:
-                    nonvideo = torch.arange(video_start, device=q.device)
+                original_video_pos = positions.index_select(0, video_idx).clone()
+                # Text/audio queries retain the original full attention.
+                if video_idx.numel() < q.shape[1]:
+                    is_video_query = torch.zeros(q.shape[1], dtype=torch.bool, device=q.device)
+                    is_video_query[video_idx] = True
+                    nonvideo = (~is_video_query).nonzero().flatten()
                     q_nonvideo = _apply_rotary_emb(q.index_select(1, nonvideo),
                                                     cos.index_select(0, nonvideo),
                                                     sin.index_select(0, nonvideo))
-                    k_native = _apply_rotary_emb(k, base_cos, base_sin)
-                    output[:, :video_start] = dispatch_attention_fn(
-                        q_nonvideo, k_native, v, attn_mask=attention_mask,
+                    k_original = _apply_rotary_emb(k, cos, sin)
+                    output[:, nonvideo] = dispatch_attention_fn(
+                        q_nonvideo, k_original, v, attn_mask=attention_mask,
                         dropout_p=0.0, is_causal=False,
                         backend=self._attention_backend,
                         parallel_config=self._parallel_config)
-                    del k_native
+                    del k_original
 
                 if video_idx.numel() % spatial_area:
                     raise ValueError("H3 video-token count does not match target spatial grid")
                 frames = video_idx.numel() // spatial_area
 
-                # Build query tiles from the native-spaced video coordinates,
-                # then derive token ranges for this particular canvas.
-                spatial_positions = base_video_pos[:spatial_area]
+                # Build query tiles from the original H3 video grid, then
+                # transform each tile's query/key RoPE coordinates separately.
+                spatial_positions = original_video_pos[:spatial_area]
                 y_coordinates = spatial_positions[:, 1].reshape(
                     owner.grid_h, owner.grid_w)[:, 0]
                 x_coordinates = spatial_positions[:, 2].reshape(
@@ -140,34 +127,65 @@ class SpatialTiledAttention:
                                     (local % owner.grid_w >= x0) &
                                     (local % owner.grid_w < x1)).nonzero().flatten()
                         indices = video_idx.reshape(frames, spatial_area)[:, selected].flatten()
-                        # Compress only video key h/w coordinates outside the
-                        # tile plus halo; time and all other token IDs are kept.
-                        warped = base_positions.clone()
-                        video_pos = base_video_pos.clone()
-                        for axis, coordinates, edge0, edge1, halo_tokens, trained_span in (
+                        # Transform video spatial query/key coordinates for
+                        # this tile; preserve time and nonvideo token IDs.
+                        warped = positions.clone()
+                        video_pos = original_video_pos.clone()
+                        for axis, coordinates, edge0, edge1, halo_tokens, trained_span, native_step in (
                                 (1, y_coordinates, y0, y1,
-                                 owner.halo_h, owner.max_rope_y),
+                                 owner.halo_h, owner.max_rope_y,
+                                 owner.native_step_y),
                                 (2, x_coordinates, x0, x1,
-                                 owner.halo_w, owner.max_rope_x)):
-                            query_lo = coordinates[edge0]
-                            query_hi = coordinates[edge1 - 1]
-                            halo_index = min(edge0, halo_tokens)
-                            halo_end = min(coordinates.numel() - 1,
+                                 owner.halo_w, owner.max_rope_x,
+                                 owner.native_step_x)):
+                            # Expand this tile and its local key halo around
+                            # the tile's original H3 center. This gives local
+                            # video tokens native 768p spacing while keeping
+                            # the tile center anchored in H3's target grid.
+                            center = (coordinates[edge0] +
+                                      coordinates[edge1 - 1]) * 0.5
+                            h3_step = ((coordinates[-1] - coordinates[0]) /
+                                       max(coordinates.numel() - 1, 1))
+                            scale = native_step / h3_step
+                            expanded = center + (coordinates - center) * scale
+                            # The halo follows the current query tile.  Using
+                            # the tile-relative bounds keeps its size fixed.
+                            halo_index = max(0, edge0 - halo_tokens)
+                            halo_end = min(expanded.numel() - 1,
                                            edge1 - 1 + halo_tokens)
-                            lo = coordinates[halo_index]
-                            hi = coordinates[halo_end]
-                            # Keep the query plus token-sized halo unchanged.
-                            # Compress only the remote tails, mapping them into
-                            # the native H3 maximum relative offset.
-                            left_target = max(coordinates[0],
+                            low_bound, high_bound = (
+                                owner.rope_bounds_y if axis == 1
+                                else owner.rope_bounds_x)
+                            interval_lo = expanded[halo_index]
+                            interval_hi = expanded[halo_end]
+                            if interval_hi - interval_lo > high_bound - low_bound:
+                                raise ValueError(
+                                    "Expanded H3 tile plus halo exceeds the native "
+                                    "RoPE range; reduce tile/halo size or expansion.")
+                            shift = torch.clamp(
+                                expanded.new_tensor(low_bound) - interval_lo,
+                                min=0.0)
+                            shift = torch.minimum(
+                                shift, expanded.new_tensor(high_bound) - interval_hi)
+                            expanded = expanded + shift
+                            video_values = video_pos[:, axis]
+                            video_values = center + (video_values - center) * scale + shift
+                            query_lo = expanded[edge0]
+                            query_hi = expanded[edge1 - 1]
+                            lo = expanded[halo_index]
+                            hi = expanded[halo_end]
+                            # Keep the expanded query+halo coordinates intact;
+                            # compress only remote video-key tails so their
+                            # offsets stay within the native H3 span.
+                            left_target = max(expanded[0],
                                               query_hi - trained_span)
-                            right_target = min(coordinates[-1],
+                            right_target = min(expanded[-1],
                                                query_lo + trained_span)
-                            left_source_span = lo - coordinates[0]
+                            left_source_span = lo - expanded[0]
                             left_target_span = lo - left_target
-                            right_source_span = coordinates[-1] - hi
+                            right_source_span = expanded[-1] - hi
                             right_target_span = right_target - hi
-                            values = video_pos[:, axis]
+                            values = video_values
                             left_scale = (left_target_span /
                                           left_source_span.clamp_min(1e-6)).clamp(0.0, 1.0)
                             right_scale = (right_target_span /
@@ -184,15 +202,55 @@ class SpatialTiledAttention:
                         warped.index_copy_(0, video_idx, video_pos)
                         key_cos, key_sin = owner.original_rope(warped)
                         rotated_key = _apply_rotary_emb(k, key_cos, key_sin)
-                        q_tile = _apply_rotary_emb(
-                            q.index_select(1, indices),
-                            base_cos.index_select(0, indices),
-                            base_sin.index_select(0, indices))
-                        tile_output = dispatch_attention_fn(
-                            q_tile, rotated_key, v, attn_mask=attention_mask,
-                            dropout_p=0.0, is_causal=False,
-                            backend=self._attention_backend,
-                            parallel_config=self._parallel_config)
+                        query_positions = warped.index_select(0, indices)
+                        query_cos, query_sin = owner.original_rope(query_positions)
+                        q_base = q.index_select(1, indices)
+                        q_tile_video = _apply_rotary_emb(
+                            q_base, query_cos, query_sin)
+                        q_tile_original = _apply_rotary_emb(
+                            q_base, cos.index_select(0, indices),
+                            sin.index_select(0, indices))
+
+                        # Use transformed Q/K for video keys and original Q/K
+                        # for text/audio keys, then normalize all logits with
+                        # one exact online softmax. This avoids a full QxK
+                        # score allocation at high resolution.
+                        key_is_video = torch.zeros(
+                            k.shape[1], dtype=torch.bool, device=k.device)
+                        key_is_video[video_idx] = True
+                        running_max = torch.full(
+                            (q.shape[0], q_tile_video.shape[2], q_tile_video.shape[1], 1),
+                            -torch.inf, dtype=torch.float32, device=q.device)
+                        running_sum = torch.zeros_like(running_max)
+                        running_value = torch.zeros(
+                            q.shape[0], q_tile_video.shape[2], q_tile_video.shape[1],
+                            v.shape[-1], dtype=torch.float32, device=q.device)
+                        chunk_size = 2048
+                        for key_start in range(0, k.shape[1], chunk_size):
+                            key_end = min(key_start + chunk_size, k.shape[1])
+                            key_slice = slice(key_start, key_end)
+                            k_chunk = rotated_key[:, key_slice].float().transpose(1, 2)
+                            q_video = q_tile_video.float().transpose(1, 2)
+                            q_original = q_tile_original.float().transpose(1, 2)
+                            video_scores = torch.matmul(q_video, k_chunk.transpose(-1, -2))
+                            other_scores = torch.matmul(q_original, k_chunk.transpose(-1, -2))
+                            mask = key_is_video[key_slice].view(1, 1, 1, -1)
+                            scores = torch.where(mask, video_scores, other_scores)
+                            scores.mul_(attn.head_dim ** -0.5)
+                            if attention_mask is not None:
+                                scores = scores + attention_mask[..., key_slice].float()
+                            chunk_max = scores.amax(dim=-1, keepdim=True)
+                            next_max = torch.maximum(running_max, chunk_max)
+                            old_scale = torch.exp(running_max - next_max)
+                            weights = torch.exp(scores - next_max)
+                            values = v[:, key_slice].float().transpose(1, 2)
+                            running_value = (running_value * old_scale
+                                             + torch.matmul(weights, values))
+                            running_sum = running_sum * old_scale + weights.sum(
+                                dim=-1, keepdim=True)
+                            running_max = next_max
+                        tile_output = (running_value / running_sum).transpose(
+                            1, 2).to(q.dtype)
                         output.index_copy_(1, indices, tile_output)
                 output = output.flatten(2, 3).type_as(q)
                 return attn.to_out[1](attn.to_out[0](output))
@@ -218,13 +276,15 @@ class SpatialTiledAttention:
 
 
 @contextmanager
-def refinement_schedulers(pipe, full_steps, restart_steps, keep_audio):
+def refinement_schedulers(pipe, full_steps, restart_steps, refine_base_audio):
     """Use the tail of the H3 video schedule with its original sigma values."""
     video, audio = pipe.scheduler, pipe.audio_scheduler
-    original_video, original_audio, original_audio_step = (
-        video.set_timesteps, audio.set_timesteps, audio.step)
+    original_video, original_audio = video.set_timesteps, audio.set_timesteps
     if restart_steps < 1 or restart_steps >= full_steps - 1:
         raise ValueError("restart_steps must be between 1 and full_steps - 2")
+    # H3's schedule has ``full_steps`` sigmas (including terminal zero) but
+    # only ``full_steps - 1`` evaluation timesteps. Keep the start sigma and
+    # terminal sigma while selecting exactly ``restart_steps`` evaluations.
     start = full_steps - 1 - restart_steps
 
     def video_schedule(_, requested, device=None, **kwargs):
@@ -234,24 +294,25 @@ def refinement_schedulers(pipe, full_steps, restart_steps, keep_audio):
         video.num_inference_steps = len(video.timesteps)
 
     def audio_schedule(_, requested, device=None, **kwargs):
-        original_audio(restart_steps + 1, device=device, **kwargs)
-        if keep_audio:
-            audio.timesteps = torch.ones_like(audio.timesteps)
-
-    def audio_step(_, model_output, timestep, sample, return_dict=True):
-        return (sample,) if not return_dict else original_audio_step(
-            torch.zeros_like(model_output), timestep, sample, return_dict=True)
+        if refine_base_audio:
+            # Re-noise the generated base audio latent to the same suffix
+            # point, then refine it over the matching H3 audio schedule tail.
+            original_audio(full_steps, device=device, **kwargs)
+            audio.sigmas = audio.sigmas[start:]
+            audio.timesteps = audio.timesteps[start:]
+            audio.num_inference_steps = len(audio.timesteps)
+        else:
+            # With a video input there is no base audio latent, so generate
+            # audio from noise using the requested number of evaluations.
+            original_audio(restart_steps + 1, device=device, **kwargs)
 
     video.set_timesteps = MethodType(video_schedule, video)
     audio.set_timesteps = MethodType(audio_schedule, audio)
-    if keep_audio:
-        audio.step = MethodType(audio_step, audio)
     try:
         yield start
     finally:
         video.set_timesteps = original_video
         audio.set_timesteps = original_audio
-        audio.step = original_audio_step
 
 
 def main():
@@ -384,6 +445,16 @@ def main():
         sigma = pipe.scheduler.sigmas[0].to(target.device)
         noise = torch.randn(target.shape, generator=generator, dtype=torch.float32)
         noisy = (1 - sigma) * target.float() + sigma * noise.to(target.device)
+        if audio_latents is not None:
+            pipe.audio_scheduler.set_timesteps(args.sample_steps, device=target.device)
+            audio_sigma = pipe.audio_scheduler.sigmas[0].to(target.device)
+            audio_noise = torch.randn(
+                audio_latents.shape, generator=generator, dtype=torch.float32
+            ).to(target.device)
+            audio_latents = (
+                (1 - audio_sigma) * audio_latents.to(target.device).float()
+                + audio_sigma * audio_noise
+            ).to(audio_latents.dtype)
         # The wrapper has already selected the suffix; the pipeline resets it
         # to the same schedule when generation begins.
         with tiled:
