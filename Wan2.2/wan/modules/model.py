@@ -124,6 +124,7 @@ class WanSelfAttention(nn.Module):
         self.block_tiled_attn_global_rope_threshold_x = None
         self.block_tiled_attn_max_relative_y = 44
         self.block_tiled_attn_max_relative_x = 79
+        self._cinescale_tile_geometry_cache = None
 
         # layers
         self.q = nn.Linear(dim, dim)
@@ -304,18 +305,81 @@ class WanSelfAttention(nn.Module):
                 torch.where(pos_float > right_keep, right_warped, pos_float))
             return torch.round(warped).long().clamp(0, max_pos)
 
-        def global_rope_indices(frame_idx, y_idx, x_idx, tile_y_min,
-                                tile_y_max, tile_x_min, tile_x_max):
-            if not self.block_tiled_attn_compress_rope:
-                return frame_idx, y_idx, x_idx, freqs
-            return (
-                frame_idx,
-                warp_axis_positions(y_idx, tile_y_min, tile_y_max, h - 1,
-                                    max_relative_y, rope_threshold_y),
-                warp_axis_positions(x_idx, tile_x_min, tile_x_max, w - 1,
-                                    max_relative_x, rope_threshold_x),
-                freqs,
-            )
+        def get_tile_geometry(f, h, w, device):
+            """Cache feature-independent tile coordinates and RoPE index maps.
+
+            Store only the per-axis maps (O(H + W) per tile), not full
+            per-token complex phase tensors (O(F*H*W) per tile).
+            """
+            cache = self._cinescale_tile_geometry_cache
+            if cache is None:
+                cache = {}
+                self._cinescale_tile_geometry_cache = cache
+            cache_key = (
+                f, h, w, str(device), tile_h, tile_w,
+                bool(self.block_tiled_attn_compress_rope),
+                float(rope_threshold_y), float(rope_threshold_x),
+                int(max_relative_y), int(max_relative_x))
+            plan = cache.get(cache_key)
+            if plan is not None:
+                return plan
+
+            frame_axis = torch.arange(f, device=device, dtype=torch.long)
+            y_axis = torch.arange(h, device=device, dtype=torch.long)
+            x_axis = torch.arange(w, device=device, dtype=torch.long)
+            frame_area = h * w
+            all_frame_idx = frame_axis.view(f, 1, 1).expand(f, h, w).reshape(-1)
+            all_y_idx = y_axis.view(1, h, 1).expand(f, h, w).reshape(-1)
+            all_x_idx = x_axis.view(1, 1, w).expand(f, h, w).reshape(-1)
+            tile_plans = {}
+            for y0 in starts(h, tile_h):
+                for x0 in starts(w, tile_w):
+                    y1, x1 = min(y0 + tile_h, h), min(x0 + tile_w, w)
+                    cy0, cy1 = max(0, y0), min(h, y1)
+                    cx0, cx1 = max(0, x0), min(w, x1)
+                    tile_frame = frame_axis.view(f, 1, 1).expand(
+                        f, cy1 - cy0, cx1 - cx0).reshape(-1)
+                    tile_y = torch.arange(cy0, cy1, device=device,
+                                          dtype=torch.long).view(1, cy1-cy0, 1).expand(
+                                              f, cy1-cy0, cx1-cx0).reshape(-1)
+                    tile_x = torch.arange(cx0, cx1, device=device,
+                                          dtype=torch.long).view(1, 1, cx1-cx0).expand(
+                                              f, cy1-cy0, cx1-cx0).reshape(-1)
+                    tile_global_idx = tile_frame * frame_area + tile_y * w + tile_x
+                    tile_y_min, tile_y_max = y0, y1 - 1
+                    tile_x_min, tile_x_max = x0, x1 - 1
+                    warped_y_axis = (
+                        warp_axis_positions(y_axis, tile_y_min, tile_y_max,
+                                            h - 1, max_relative_y,
+                                            rope_threshold_y)
+                        if self.block_tiled_attn_compress_rope else y_axis)
+                    warped_x_axis = (
+                        warp_axis_positions(x_axis, tile_x_min, tile_x_max,
+                                            w - 1, max_relative_x,
+                                            rope_threshold_x)
+                        if self.block_tiled_attn_compress_rope else x_axis)
+                    tile_plans[(y0, x0)] = {
+                        "bounds": (cy0, cy1, cx0, cx1),
+                        "tile_frame": tile_frame,
+                        "tile_y": tile_y,
+                        "tile_x": tile_x,
+                        "tile_global_idx": tile_global_idx,
+                        "warped_y_axis": warped_y_axis,
+                        "warped_x_axis": warped_x_axis,
+                    }
+            plan = {
+                "all_frame_idx": all_frame_idx,
+                "all_y_idx": all_y_idx,
+                "all_x_idx": all_x_idx,
+                "tile_coords": tuple(tile_plans),
+                "tiles": tile_plans,
+            }
+            # Keep a small number of recent canvas plans so repeated
+            # multi-resolution runs do not retain every geometry forever.
+            if len(cache) >= 4:
+                cache.pop(next(iter(cache)))
+            cache[cache_key] = plan
+            return plan
 
         distributed_mode = (
             distributed_kv_prepare_fn is not None
@@ -354,55 +418,40 @@ class WanSelfAttention(nn.Module):
                 del k_local_raw, v_local
 
                 prepared_s = k_prepared_raw.size(1)
-                key_global_idx = torch.arange(
-                    prepared_s, device=attn_device, dtype=torch.long)
-                valid_key = key_global_idx < seq_len
-                safe_key_idx = key_global_idx.clamp(
-                    min=0, max=max(seq_len - 1, 0))
-                key_frame = torch.div(
-                    safe_key_idx, frame_area, rounding_mode="floor")
-                key_spatial = safe_key_idx.remainder(frame_area)
-                key_y = torch.div(
-                    key_spatial, w, rounding_mode="floor")
-                key_x = key_spatial.remainder(w)
-                key_frame = torch.where(
-                    valid_key, key_frame, torch.zeros_like(key_frame))
-                key_y = torch.where(
-                    valid_key, key_y, torch.zeros_like(key_y))
-                key_x = torch.where(
-                    valid_key, key_x, torch.zeros_like(key_x))
-
-                tile_coords = [
-                    (y0, x0)
-                    for y0 in starts(h, tile_h)
-                    for x0 in starts(w, tile_w)
-                ]
-                for y0, x0 in tile_coords:
-                    y1 = min(y0 + tile_h, h)
-                    x1 = min(x0 + tile_w, w)
-                    cy0 = max(0, y0)
-                    cy1 = min(h, y1)
-                    cx0 = max(0, x0)
-                    cx1 = min(w, x1)
+                geometry = get_tile_geometry(f, h, w, attn_device)
+                key_geometry_key = (seq_len, prepared_s)
+                key_geometry = geometry.get("distributed_key_positions", {}).get(
+                    key_geometry_key)
+                if key_geometry is None:
+                    key_global_idx = torch.arange(
+                        prepared_s, device=attn_device, dtype=torch.long)
+                    valid_key = key_global_idx < seq_len
+                    safe_key_idx = key_global_idx.clamp(
+                        min=0, max=max(seq_len - 1, 0))
+                    key_frame = torch.div(
+                        safe_key_idx, frame_area, rounding_mode="floor")
+                    key_spatial = safe_key_idx.remainder(frame_area)
+                    key_y = torch.div(
+                        key_spatial, w, rounding_mode="floor")
+                    key_x = key_spatial.remainder(w)
+                    key_geometry = (
+                        torch.where(valid_key, key_frame,
+                                    torch.zeros_like(key_frame)),
+                        torch.where(valid_key, key_y, torch.zeros_like(key_y)),
+                        torch.where(valid_key, key_x, torch.zeros_like(key_x)))
+                    geometry.setdefault("distributed_key_positions", {})[
+                        key_geometry_key] = key_geometry
+                key_frame, key_y, key_x = key_geometry
+                for y0, x0 in geometry["tile_coords"]:
+                    tile_plan = geometry["tiles"][(y0, x0)]
+                    cy0, cy1, cx0, cx1 = tile_plan["bounds"]
+                    y1, x1 = min(y0 + tile_h, h), min(x0 + tile_w, w)
                     iy0, iy1 = y0 - cy0, y1 - cy0
                     ix0, ix1 = x0 - cx0, x1 - cx0
-                    tile_y_min, tile_y_max = y0, y1 - 1
-                    tile_x_min, tile_x_max = x0, x1 - 1
-
-                    tile_frame = torch.arange(
-                        f, device=attn_device, dtype=torch.long).view(
-                            f, 1, 1).expand(
-                                f, cy1 - cy0, cx1 - cx0).reshape(-1)
-                    tile_y = torch.arange(
-                        cy0, cy1, device=attn_device, dtype=torch.long).view(
-                            1, cy1 - cy0, 1).expand(
-                                f, cy1 - cy0, cx1 - cx0).reshape(-1)
-                    tile_x = torch.arange(
-                        cx0, cx1, device=attn_device, dtype=torch.long).view(
-                            1, 1, cx1 - cx0).expand(
-                                f, cy1 - cy0, cx1 - cx0).reshape(-1)
-                    tile_global_idx = (
-                        tile_frame * frame_area + tile_y * w + tile_x)
+                    tile_frame = tile_plan["tile_frame"]
+                    tile_y = tile_plan["tile_y"]
+                    tile_x = tile_plan["tile_x"]
+                    tile_global_idx = tile_plan["tile_global_idx"]
                     crop_len = tile_global_idx.numel()
 
                     # Gather only this tile's hidden states. Each token has one
@@ -445,12 +494,14 @@ class WanSelfAttention(nn.Module):
                     q_local = rope_apply_absolute_chunked(
                         q_local, q_frame, q_y, q_x, freqs).unsqueeze(0)
 
-                    _, warped_y, warped_x, warped_freqs = global_rope_indices(
-                        key_frame, key_y, key_x,
-                        tile_y_min, tile_y_max, tile_x_min, tile_x_max)
+                    if self.block_tiled_attn_compress_rope:
+                        warped_y = tile_plan["warped_y_axis"][key_y]
+                        warped_x = tile_plan["warped_x_axis"][key_x]
+                    else:
+                        warped_y, warped_x = key_y, key_x
                     k_prepared = rope_apply_absolute_chunked(
                         k_prepared_raw.squeeze(0), key_frame, warped_y,
-                        warped_x, warped_freqs).unsqueeze(0)
+                        warped_x, freqs).unsqueeze(0)
 
                     y_local = distributed_prepared_attention_fn(
                         q_local,
@@ -550,37 +601,21 @@ class WanSelfAttention(nn.Module):
                 all_v_flat[start:end].copy_(
                     self.v(hidden_chunk).view(
                         end - start, self.num_heads, self.head_dim))
-            all_frame_idx = torch.arange(
-                f, device=attn_device, dtype=torch.long).view(
-                    f, 1, 1).expand(f, h, w).reshape(-1)
-            all_y_idx = torch.arange(
-                h, device=attn_device, dtype=torch.long).view(
-                    1, h, 1).expand(f, h, w).reshape(-1)
-            all_x_idx = torch.arange(
-                w, device=attn_device, dtype=torch.long).view(
-                    1, 1, w).expand(f, h, w).reshape(-1)
-
-            tile_coords = [
-                (y0, x0)
-                for y0 in starts(h, tile_h)
-                for x0 in starts(w, tile_w)
-            ]
+            geometry = get_tile_geometry(f, h, w, attn_device)
+            all_frame_idx = geometry["all_frame_idx"]
+            all_y_idx = geometry["all_y_idx"]
+            all_x_idx = geometry["all_x_idx"]
+            tile_coords = geometry["tile_coords"]
             if tile_coords:
                 for tile_index, (y0, x0) in enumerate(tile_coords):
                     if tile_index % tile_world_size != tile_rank:
                         continue
-                    y1 = min(y0 + tile_h, h)
-                    x1 = min(x0 + tile_w, w)
-                    cy0 = max(0, y0)
-                    cy1 = min(h, y1)
-                    cx0 = max(0, x0)
-                    cx1 = min(w, x1)
+                    tile_plan = geometry["tiles"][(y0, x0)]
+                    cy0, cy1, cx0, cx1 = tile_plan["bounds"]
+                    y1, x1 = min(y0 + tile_h, h), min(x0 + tile_w, w)
                     iy0, iy1 = y0 - cy0, y1 - cy0
                     ix0, ix1 = x0 - cx0, x1 - cx0
                     # Rectified global RoPE is bounded against the output core.
-                    tile_y_min, tile_y_max = y0, y1 - 1
-                    tile_x_min, tile_x_max = x0, x1 - 1
-
                     crop_len = f * (cy1 - cy0) * (cx1 - cx0)
                     if project_from_hidden:
                         hidden_crop = hidden_grid[:, cy0:cy1,
@@ -589,30 +624,21 @@ class WanSelfAttention(nn.Module):
                         q_flat = self.norm_q(self.q(hidden_crop)).view(
                             1, crop_len, self.num_heads, self.head_dim)
 
-                    local_frame = torch.arange(
-                        f, device=attn_device, dtype=torch.long).view(
-                            f, 1, 1).expand(
-                                f, cy1 - cy0, cx1 - cx0).reshape(-1)
-                    local_y = torch.arange(
-                        cy0, cy1, device=attn_device, dtype=torch.long)
-                    local_x = torch.arange(
-                        cx0, cx1, device=attn_device, dtype=torch.long)
-                    local_y = local_y.view(
-                        1, cy1 - cy0, 1).expand(
-                            f, cy1 - cy0, cx1 - cx0).reshape(-1)
-                    local_x = local_x.view(
-                        1, 1, cx1 - cx0).expand(
-                            f, cy1 - cy0, cx1 - cx0).reshape(-1)
+                    local_frame = tile_plan["tile_frame"]
+                    local_y = tile_plan["tile_y"]
+                    local_x = tile_plan["tile_x"]
                     q_flat = rope_apply_absolute(
                         q_flat.squeeze(0), local_frame, local_y, local_x,
                         freqs).unsqueeze(0)
                     global_k_flat = None
-                    g_frame, g_y, g_x, g_freqs = global_rope_indices(
-                        all_frame_idx, all_y_idx, all_x_idx,
-                        tile_y_min, tile_y_max, tile_x_min, tile_x_max)
+                    if self.block_tiled_attn_compress_rope:
+                        g_y = tile_plan["warped_y_axis"][all_y_idx]
+                        g_x = tile_plan["warped_x_axis"][all_x_idx]
+                    else:
+                        g_y, g_x = all_y_idx, all_x_idx
                     global_k_flat = rope_apply_absolute_chunked(
-                        all_k_flat, g_frame, g_y, g_x,
-                        g_freqs).unsqueeze(0)
+                        all_k_flat, all_frame_idx, g_y, g_x,
+                        freqs).unsqueeze(0)
                     y_crop = flash_attention(
                         q=q_flat,
                         k=global_k_flat,

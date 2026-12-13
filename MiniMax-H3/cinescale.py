@@ -48,6 +48,10 @@ class SpatialTiledAttention:
         self.native_step_y, self.native_step_x = training_rope_steps()
         self.rope_bounds_y, self.rope_bounds_x = training_rope_bounds()
         self.positions = None
+        self.original_rotary_emb = None
+        self.tile_plan_cache = {}
+        self.original_video_positions = None
+        self.tile_ranges = None
         self.video_indices = None
         self.original_rope = transformer.rope.forward
         self.processors = []
@@ -55,7 +59,9 @@ class SpatialTiledAttention:
 
     def _rope(self, module, position_ids):
         self.positions = position_ids
-        return self.original_rope(position_ids)
+        if self.original_rotary_emb is None:
+            self.original_rotary_emb = self.original_rope(position_ids)
+        return self.original_rotary_emb
 
     def __enter__(self):
         from diffusers.models.transformers.transformer_minimax_h3 import _apply_rotary_emb
@@ -66,6 +72,99 @@ class SpatialTiledAttention:
         class Processor:
             _attention_backend = None
             _parallel_config = None
+
+            @staticmethod
+            def build_tile_plan(owner, video_idx, original_video_pos,
+                                y_coordinates, x_coordinates, frames,
+                                y0, y1, x0, x1, device):
+                spatial_area = owner.grid_h * owner.grid_w
+                local = torch.arange(spatial_area, device=device)
+                selected = ((local // owner.grid_w >= y0) &
+                            (local // owner.grid_w < y1) &
+                            (local % owner.grid_w >= x0) &
+                            (local % owner.grid_w < x1)).nonzero().flatten()
+                indices = video_idx.reshape(frames, spatial_area)[:, selected].flatten()
+                video_pos = original_video_pos.clone()
+                for axis, coordinates, edge0, edge1, halo_tokens, trained_span, native_step in (
+                        (1, y_coordinates, y0, y1, owner.halo_h,
+                         owner.max_rope_y, owner.native_step_y),
+                        (2, x_coordinates, x0, x1, owner.halo_w,
+                         owner.max_rope_x, owner.native_step_x)):
+                    center = (coordinates[edge0] + coordinates[edge1 - 1]) * 0.5
+                    h3_step = ((coordinates[-1] - coordinates[0]) /
+                               max(coordinates.numel() - 1, 1))
+                    scale = native_step / h3_step
+                    expanded = center + (coordinates - center) * scale
+                    halo_index = max(0, edge0 - halo_tokens)
+                    halo_end = min(expanded.numel() - 1,
+                                   edge1 - 1 + halo_tokens)
+                    low_bound, high_bound = (owner.rope_bounds_y if axis == 1
+                                             else owner.rope_bounds_x)
+                    interval_lo, interval_hi = expanded[halo_index], expanded[halo_end]
+                    if interval_hi - interval_lo > high_bound - low_bound:
+                        raise ValueError(
+                            "Expanded H3 tile plus halo exceeds the native "
+                            "RoPE range; reduce tile/halo size or expansion.")
+                    shift = torch.clamp(expanded.new_tensor(low_bound) - interval_lo,
+                                        min=0.0)
+                    shift = torch.minimum(
+                        shift, expanded.new_tensor(high_bound) - interval_hi)
+                    expanded = expanded + shift
+                    values = center + (video_pos[:, axis] - center) * scale + shift
+                    query_lo, query_hi = expanded[edge0], expanded[edge1 - 1]
+                    lo, hi = expanded[halo_index], expanded[halo_end]
+                    left_target = max(expanded[0], query_hi - trained_span)
+                    right_target = min(expanded[-1], query_lo + trained_span)
+                    left_source_span, left_target_span = lo - expanded[0], lo - left_target
+                    right_source_span, right_target_span = expanded[-1] - hi, right_target - hi
+                    left_scale = (left_target_span /
+                                  left_source_span.clamp_min(1e-6)).clamp(0.0, 1.0)
+                    right_scale = (right_target_span /
+                                   right_source_span.clamp_min(1e-6)).clamp(0.0, 1.0)
+                    lower = torch.where(values < lo,
+                                        lo - (lo - values) * left_scale, values)
+                    video_pos[:, axis] = torch.where(
+                        lower > hi, hi + (lower - hi) * right_scale, lower)
+
+                inv_freq = owner.transformer.rope.inv_freq.to(
+                    device=video_pos.device, dtype=torch.float32)
+                axes = []
+                for axis in range(3):
+                    unique, inverse = torch.unique(
+                        video_pos[:, axis].float(), sorted=True,
+                        return_inverse=True)
+                    phase = unique[:, None] * inv_freq[None, :]
+                    # Coordinates have far fewer unique values than tokens.
+                    # Keep compact token-to-coordinate maps and unique final
+                    # coordinates instead of retaining a full position tensor.
+                    axes.append((unique, inverse.to(torch.int16),
+                                phase.cos(), phase.sin()))
+                rope_cache = tuple(axes)
+                query_rows = torch.searchsorted(video_idx, indices)
+                # Cache token-to-phase row maps as well as the geometry. The
+                # compact cos/sin tables remain shared by tokens at the same
+                # coordinate, avoiding a full per-tile phase tensor.
+                key_phase_rows = tuple(axis[1] for axis in rope_cache)
+                query_phase_rows = tuple(
+                    phase_rows.index_select(0, query_rows)
+                    for phase_rows in key_phase_rows)
+                return {
+                    "indices": indices,
+                    "final_positions": tuple(axis[0] for axis in rope_cache),
+                    "key_phase_rows": key_phase_rows,
+                    "query_phase_rows": query_phase_rows,
+                    "rope_cache": rope_cache,
+                }
+
+            @staticmethod
+            def gather_rope(cache, phase_rows):
+                cos_axes = [cos.index_select(0, rows.long())
+                            for rows, (_, _, cos, _) in zip(phase_rows, cache)]
+                sin_axes = [sin.index_select(0, rows.long())
+                            for rows, (_, _, _, sin) in zip(phase_rows, cache)]
+                cos = torch.cat(cos_axes, dim=-1)
+                sin = torch.cat(sin_axes, dim=-1)
+                return torch.cat((cos, cos), dim=-1), torch.cat((sin, sin), dim=-1)
 
             def __call__(self, attn, hidden_states, rotary_emb=None, attention_mask=None):
                 if owner.positions is None or owner.video_indices is None:
@@ -81,12 +180,19 @@ class SpatialTiledAttention:
                 output = torch.empty_like(q)
                 video_idx = owner.video_indices
                 positions = owner.positions
+                # Baseline RoPE is shared across tiles for this invocation.
+                # Tile geometry/phase-row plans persist across all layer and
+                # denoising calls in this refinement context.
+                k_original = _apply_rotary_emb(k, cos, sin)
 
                 # Keep the original target-grid positions here. Each spatial
                 # tile gets its own center-anchored expansion below; text,
                 # audio, and temporal coordinates remain untouched.
                 spatial_area = owner.grid_h * owner.grid_w
-                original_video_pos = positions.index_select(0, video_idx).clone()
+                if owner.original_video_positions is None:
+                    owner.original_video_positions = positions.index_select(
+                        0, video_idx).clone()
+                original_video_pos = owner.original_video_positions
                 # Text/audio queries retain the original full attention.
                 if video_idx.numel() < q.shape[1]:
                     is_video_query = torch.zeros(q.shape[1], dtype=torch.bool, device=q.device)
@@ -95,162 +201,65 @@ class SpatialTiledAttention:
                     q_nonvideo = _apply_rotary_emb(q.index_select(1, nonvideo),
                                                     cos.index_select(0, nonvideo),
                                                     sin.index_select(0, nonvideo))
-                    k_original = _apply_rotary_emb(k, cos, sin)
                     output[:, nonvideo] = dispatch_attention_fn(
                         q_nonvideo, k_original, v, attn_mask=attention_mask,
                         dropout_p=0.0, is_causal=False,
                         backend=self._attention_backend,
                         parallel_config=self._parallel_config)
-                    del k_original
 
                 if video_idx.numel() % spatial_area:
                     raise ValueError("H3 video-token count does not match target spatial grid")
                 frames = video_idx.numel() // spatial_area
 
-                # Build query tiles from the original H3 video grid, then
-                # transform each tile's query/key RoPE coordinates separately.
+                # Build and cache each tile plan once. Only feature-dependent
+                # RoPE application and attention remain inside the layer/step loop.
+                if owner.tile_ranges is None:
+                    owner.tile_ranges = (
+                        [(y0, min(y0 + owner.tile_h, owner.grid_h))
+                         for y0 in range(0, owner.grid_h, owner.tile_h)],
+                        [(x0, min(x0 + owner.tile_w, owner.grid_w))
+                         for x0 in range(0, owner.grid_w, owner.tile_w)])
+                y_ranges, x_ranges = owner.tile_ranges
                 spatial_positions = original_video_pos[:spatial_area]
                 y_coordinates = spatial_positions[:, 1].reshape(
                     owner.grid_h, owner.grid_w)[:, 0]
                 x_coordinates = spatial_positions[:, 2].reshape(
                     owner.grid_h, owner.grid_w)[0]
-
-                y_ranges = [(y0, min(y0 + owner.tile_h, owner.grid_h))
-                            for y0 in range(0, owner.grid_h, owner.tile_h)]
-                x_ranges = [(x0, min(x0 + owner.tile_w, owner.grid_w))
-                            for x0 in range(0, owner.grid_w, owner.tile_w)]
                 for y0, y1 in y_ranges:
                     for x0, x1 in x_ranges:
-                        local = torch.arange(spatial_area, device=q.device)
-                        selected = ((local // owner.grid_w >= y0) &
-                                    (local // owner.grid_w < y1) &
-                                    (local % owner.grid_w >= x0) &
-                                    (local % owner.grid_w < x1)).nonzero().flatten()
-                        indices = video_idx.reshape(frames, spatial_area)[:, selected].flatten()
-                        # Transform video spatial query/key coordinates for
-                        # this tile; preserve time and nonvideo token IDs.
-                        warped = positions.clone()
-                        video_pos = original_video_pos.clone()
-                        for axis, coordinates, edge0, edge1, halo_tokens, trained_span, native_step in (
-                                (1, y_coordinates, y0, y1,
-                                 owner.halo_h, owner.max_rope_y,
-                                 owner.native_step_y),
-                                (2, x_coordinates, x0, x1,
-                                 owner.halo_w, owner.max_rope_x,
-                                 owner.native_step_x)):
-                            # Expand this tile and its local key halo around
-                            # the tile's original H3 center. This gives local
-                            # video tokens native 768p spacing while keeping
-                            # the tile center anchored in H3's target grid.
-                            center = (coordinates[edge0] +
-                                      coordinates[edge1 - 1]) * 0.5
-                            h3_step = ((coordinates[-1] - coordinates[0]) /
-                                       max(coordinates.numel() - 1, 1))
-                            scale = native_step / h3_step
-                            expanded = center + (coordinates - center) * scale
-                            # The halo follows the current query tile.  Using
-                            # the tile-relative bounds keeps its size fixed.
-                            halo_index = max(0, edge0 - halo_tokens)
-                            halo_end = min(expanded.numel() - 1,
-                                           edge1 - 1 + halo_tokens)
-                            low_bound, high_bound = (
-                                owner.rope_bounds_y if axis == 1
-                                else owner.rope_bounds_x)
-                            interval_lo = expanded[halo_index]
-                            interval_hi = expanded[halo_end]
-                            if interval_hi - interval_lo > high_bound - low_bound:
-                                raise ValueError(
-                                    "Expanded H3 tile plus halo exceeds the native "
-                                    "RoPE range; reduce tile/halo size or expansion.")
-                            shift = torch.clamp(
-                                expanded.new_tensor(low_bound) - interval_lo,
-                                min=0.0)
-                            shift = torch.minimum(
-                                shift, expanded.new_tensor(high_bound) - interval_hi)
-                            expanded = expanded + shift
-                            video_values = video_pos[:, axis]
-                            video_values = center + (video_values - center) * scale + shift
-                            query_lo = expanded[edge0]
-                            query_hi = expanded[edge1 - 1]
-                            lo = expanded[halo_index]
-                            hi = expanded[halo_end]
-                            # Keep the expanded query+halo coordinates intact;
-                            # compress only remote video-key tails so their
-                            # offsets stay within the native H3 span.
-                            left_target = max(expanded[0],
-                                              query_hi - trained_span)
-                            right_target = min(expanded[-1],
-                                               query_lo + trained_span)
-                            left_source_span = lo - expanded[0]
-                            left_target_span = lo - left_target
-                            right_source_span = expanded[-1] - hi
-                            right_target_span = right_target - hi
-                            values = video_values
-                            left_scale = (left_target_span /
-                                          left_source_span.clamp_min(1e-6)).clamp(0.0, 1.0)
-                            right_scale = (right_target_span /
-                                           right_source_span.clamp_min(1e-6)).clamp(0.0, 1.0)
-                            lower = torch.where(
-                                values < lo,
-                                lo - (lo - values) * left_scale,
-                                values)
-                            upper = torch.where(
-                                lower > hi,
-                                hi + (lower - hi) * right_scale,
-                                lower)
-                            video_pos[:, axis] = upper
-                        warped.index_copy_(0, video_idx, video_pos)
-                        key_cos, key_sin = owner.original_rope(warped)
-                        rotated_key = _apply_rotary_emb(k, key_cos, key_sin)
-                        query_positions = warped.index_select(0, indices)
-                        query_cos, query_sin = owner.original_rope(query_positions)
+                        tile_key = (y0, x0)
+                        plan = owner.tile_plan_cache.get(tile_key)
+                        if plan is None:
+                            plan = self.build_tile_plan(
+                                owner, video_idx, original_video_pos,
+                                y_coordinates, x_coordinates, frames,
+                                y0, y1, x0, x1, q.device)
+                            owner.tile_plan_cache[tile_key] = plan
+                        indices = plan["indices"]
+                        rope_cache = plan["rope_cache"]
+                        key_cos, key_sin = self.gather_rope(
+                            rope_cache, plan["key_phase_rows"])
+                        rotated_video_key = _apply_rotary_emb(
+                            k.index_select(1, video_idx), key_cos, key_sin)
+                        rotated_key = k_original.clone()
+                        rotated_key.index_copy_(1, video_idx, rotated_video_key)
+                        query_cos, query_sin = self.gather_rope(
+                            rope_cache, plan["query_phase_rows"])
                         q_base = q.index_select(1, indices)
                         q_tile_video = _apply_rotary_emb(
                             q_base, query_cos, query_sin)
-                        q_tile_original = _apply_rotary_emb(
-                            q_base, cos.index_select(0, indices),
-                            sin.index_select(0, indices))
 
-                        # Use transformed Q/K for video keys and original Q/K
-                        # for text/audio keys, then normalize all logits with
-                        # one exact online softmax. This avoids a full QxK
-                        # score allocation at high resolution.
-                        key_is_video = torch.zeros(
-                            k.shape[1], dtype=torch.bool, device=k.device)
-                        key_is_video[video_idx] = True
-                        running_max = torch.full(
-                            (q.shape[0], q_tile_video.shape[2], q_tile_video.shape[1], 1),
-                            -torch.inf, dtype=torch.float32, device=q.device)
-                        running_sum = torch.zeros_like(running_max)
-                        running_value = torch.zeros(
-                            q.shape[0], q_tile_video.shape[2], q_tile_video.shape[1],
-                            v.shape[-1], dtype=torch.float32, device=q.device)
-                        chunk_size = 2048
-                        for key_start in range(0, k.shape[1], chunk_size):
-                            key_end = min(key_start + chunk_size, k.shape[1])
-                            key_slice = slice(key_start, key_end)
-                            k_chunk = rotated_key[:, key_slice].float().transpose(1, 2)
-                            q_video = q_tile_video.float().transpose(1, 2)
-                            q_original = q_tile_original.float().transpose(1, 2)
-                            video_scores = torch.matmul(q_video, k_chunk.transpose(-1, -2))
-                            other_scores = torch.matmul(q_original, k_chunk.transpose(-1, -2))
-                            mask = key_is_video[key_slice].view(1, 1, 1, -1)
-                            scores = torch.where(mask, video_scores, other_scores)
-                            scores.mul_(attn.head_dim ** -0.5)
-                            if attention_mask is not None:
-                                scores = scores + attention_mask[..., key_slice].float()
-                            chunk_max = scores.amax(dim=-1, keepdim=True)
-                            next_max = torch.maximum(running_max, chunk_max)
-                            old_scale = torch.exp(running_max - next_max)
-                            weights = torch.exp(scores - next_max)
-                            values = v[:, key_slice].float().transpose(1, 2)
-                            running_value = (running_value * old_scale
-                                             + torch.matmul(weights, values))
-                            running_sum = running_sum * old_scale + weights.sum(
-                                dim=-1, keepdim=True)
-                            running_max = next_max
-                        tile_output = (running_value / running_sum).transpose(
-                            1, 2).to(q.dtype)
+                        # Run the same fused attention dispatcher used by
+                        # baseline H3, with this tile's queries and global K/V.
+                        tile_mask = attention_mask
+                        if tile_mask is not None and tile_mask.shape[-2] != indices.numel():
+                            tile_mask = tile_mask.index_select(-2, indices)
+                        tile_output = dispatch_attention_fn(
+                            q_tile_video, rotated_key, v,
+                            attn_mask=tile_mask,
+                            dropout_p=0.0, is_causal=False,
+                            backend=self._attention_backend,
+                            parallel_config=self._parallel_config)
                         output.index_copy_(1, indices, tile_output)
                 output = output.flatten(2, 3).type_as(q)
                 return attn.to_out[1](attn.to_out[0](output))
@@ -273,6 +282,10 @@ class SpatialTiledAttention:
         self.forward_hook.remove()
         self.positions = None
         self.video_indices = None
+        self.original_rotary_emb = None
+        self.tile_plan_cache.clear()
+        self.original_video_positions = None
+        self.tile_ranges = None
 
 
 @contextmanager

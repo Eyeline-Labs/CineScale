@@ -498,8 +498,22 @@ def set_block_tiled_self_attention(model, enabled, tile_height, tile_width,
 
     def set_model_block_tiling(wan_model):
         target_model = getattr(wan_model, "module", wan_model)
+        if enabled:
+            geometry_cache = getattr(
+                target_model, "_cinescale_tile_geometry_cache", None)
+            if geometry_cache is None:
+                geometry_cache = {}
+                target_model._cinescale_tile_geometry_cache = geometry_cache
+        else:
+            geometry_cache = None
+            old_cache = getattr(
+                target_model, "_cinescale_tile_geometry_cache", None)
+            if old_cache is not None:
+                old_cache.clear()
+                target_model._cinescale_tile_geometry_cache = None
         for block in target_model.blocks:
             block.self_attn.block_tiled_attn_enabled = enabled
+            block.self_attn._cinescale_tile_geometry_cache = geometry_cache
             block.self_attn.block_tiled_attn_tile_h = tile_height
             block.self_attn.block_tiled_attn_tile_w = tile_width
             block.self_attn.block_tiled_attn_global_rope_threshold_y = (
