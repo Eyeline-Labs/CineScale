@@ -5,9 +5,9 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 CKPT_DIR="${CKPT_DIR:-${SCRIPT_DIR}}"
 PROMPTS_JSON="${PROMPTS_JSON:-}"
 OUTPUT_ROOT="${OUTPUT_ROOT:-${SCRIPT_DIR}/cinescale_outputs}"
-BASELINE_ROOT="${BASELINE_ROOT:-${SCRIPT_DIR}/baseline_outputs}"
 BASE_SEED="${BASE_SEED:-42}"
 SKIP_EXISTING="${SKIP_EXISTING:-true}"
+GENERATION_MODE="${GENERATION_MODE:-base_refine}"
 START_RESOLUTION="${START_RESOLUTION:-1920*1080}"
 GPU_IDS="${GPU_IDS:-0}"
 NPROC_PER_NODE="${NPROC_PER_NODE:-1}"
@@ -16,6 +16,19 @@ TORCHRUN="${TORCHRUN:-torchrun}"
 DIRECT_PROMPT=""
 HAS_DIRECT_PROMPT=0
 EXTRA_ARGS=()
+
+case "${GENERATION_MODE}" in
+  base_refine)
+    GENERATION_ARGS=()
+    ;;
+  direct_noise)
+    GENERATION_ARGS=(--direct_noise)
+    ;;
+  *)
+    echo 'GENERATION_MODE must be base_refine or direct_noise.' >&2
+    exit 2
+    ;;
+esac
 
 while (( $# )); do
   case "$1" in
@@ -106,35 +119,6 @@ PY
 
 shopt -s nullglob
 prompt_files=("${OUTPUT_ROOT}"/prompt_inputs/*.json)
-"${PYTHON}" - "${BASELINE_ROOT}" "${OUTPUT_ROOT}" <<'PY'
-import json
-import sys
-from pathlib import Path
-
-baseline_root, output_root = map(Path, sys.argv[1:])
-baseline_prompts = baseline_root / "prompts.json"
-current_prompts = output_root / "prompts.json"
-if not baseline_prompts.is_file():
-    raise SystemExit(
-        f"Missing {baseline_prompts}; run run_baseline_resolutions.sh "
-        "with the same prompts first, or set BASELINE_ROOT."
-    )
-if json.loads(baseline_prompts.read_text()) != json.loads(current_prompts.read_text()):
-    raise SystemExit(
-        f"Prompt list in {baseline_prompts} does not match {current_prompts}."
-    )
-PY
-
-for prompt_file in "${prompt_files[@]}"; do
-  prompt_id="${prompt_file##*/}"
-  prompt_id="${prompt_id%.json}"
-  base_video="${BASELINE_ROOT}/1344x768_${prompt_id}.mp4"
-  if [[ ! -s "${base_video}" ]]; then
-    echo "Missing native H3 baseline video: ${base_video}" >&2
-    echo "Run MiniMax-H3/run_baseline_resolutions.sh from 1344*768 first, or set BASELINE_ROOT." >&2
-    exit 1
-  fi
-done
 
 for resolution in "${RESOLUTIONS[@]:start_index}"; do
   label="${resolution//\*/x}"
@@ -147,11 +131,11 @@ for resolution in "${RESOLUTIONS[@]:start_index}"; do
       continue
     fi
     prompt="$("${PYTHON}" -c 'import json,sys; print(json.load(open(sys.argv[1]))["prompt"])' "${prompt_file}")"
-    echo "Generating MiniMax-H3 CineScale ${label}, prompt ${prompt_id}"
+    echo "Generating MiniMax-H3 CineScale (${GENERATION_MODE}) at ${label}, prompt ${prompt_id}"
     CUDA_VISIBLE_DEVICES="${GPU_IDS}" "${LAUNCH[@]}" "${SCRIPT_DIR}/cinescale.py" \
       --ckpt_dir "${CKPT_DIR}" \
       --prompt "${prompt}" \
-      --input_video "${BASELINE_ROOT}/1344x768_${prompt_id}.mp4" \
+      "${GENERATION_ARGS[@]}" \
       --size "${resolution}" \
       --seed "${BASE_SEED}" \
       --num_gpus "${NUM_GPUS}" \

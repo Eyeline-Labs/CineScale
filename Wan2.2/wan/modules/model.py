@@ -67,6 +67,57 @@ def rope_apply(x, grid_sizes, freqs):
     return torch.stack(output).float()
 
 
+def _scaled_rope_axis_freqs(freq_axis, length, scale):
+    """Build RoPE phases at uniformly scaled, possibly fractional positions."""
+    phase_step = torch.angle(freq_axis[1] * freq_axis[0].conj())
+    positions = torch.arange(
+        length, device=freq_axis.device, dtype=phase_step.dtype) * scale
+    phases = torch.outer(positions, phase_step)
+    return torch.polar(torch.ones_like(phases), phases)
+
+
+@torch.amp.autocast('cuda', enabled=False)
+def rope_apply_global_scaled(q, k, grid_sizes, freqs, max_relative_y,
+                             max_relative_x, cache):
+    """Apply one global spatial RoPE scale to Q and K for full attention.
+
+    The full target-grid spatial coordinate spans are mapped to the trained
+    maximum relative offsets. Temporal coordinates remain unchanged.
+    """
+    n, c = q.size(2), q.size(3) // 2
+    freq_t, freq_y, freq_x = freqs.split(
+        [c - 2 * (c // 3), c // 3, c // 3], dim=1)
+    output_q, output_k = [], []
+    for i, (f, h, w) in enumerate(grid_sizes.tolist()):
+        seq_len = f * h * w
+        scale_y = min(1.0, float(max_relative_y) / max(h - 1, 1))
+        scale_x = min(1.0, float(max_relative_x) / max(w - 1, 1))
+        cache_key = (h, w, str(freqs.device), scale_y, scale_x)
+        scaled_axes = cache.get(cache_key)
+        if scaled_axes is None:
+            scaled_axes = (
+                _scaled_rope_axis_freqs(freq_y, h, scale_y),
+                _scaled_rope_axis_freqs(freq_x, w, scale_x))
+            cache[cache_key] = scaled_axes
+        scaled_y, scaled_x = scaled_axes
+        freqs_i = torch.cat([
+            freq_t[:f].view(f, 1, 1, -1).expand(f, h, w, -1),
+            scaled_y.view(1, h, 1, -1).expand(f, h, w, -1),
+            scaled_x.view(1, 1, w, -1).expand(f, h, w, -1),
+        ], dim=-1).reshape(seq_len, 1, -1)
+
+        def apply_one(x):
+            x_complex = torch.view_as_complex(
+                x[i, :seq_len].to(torch.float64).reshape(
+                    seq_len, n, -1, 2))
+            rotated = torch.view_as_real(x_complex * freqs_i).flatten(2)
+            return torch.cat([rotated, x[i, seq_len:]])
+
+        output_q.append(apply_one(q))
+        output_k.append(apply_one(k))
+    return torch.stack(output_q).float(), torch.stack(output_k).float()
+
+
 class WanRMSNorm(nn.Module):
 
     def __init__(self, dim, eps=1e-5):
@@ -117,6 +168,7 @@ class WanSelfAttention(nn.Module):
         self.eps = eps
         self.block_tiled_attn_enabled = False
         self.block_tiled_attn_compress_rope = True
+        self.block_tiled_attn_global_rope_scaling = False
         self.block_tiled_attn_tile_h = 0
         self.block_tiled_attn_tile_w = 0
         self.block_tiled_attn_global_rope_threshold = 24.0
@@ -125,6 +177,7 @@ class WanSelfAttention(nn.Module):
         self.block_tiled_attn_max_relative_y = 44
         self.block_tiled_attn_max_relative_x = 79
         self._cinescale_tile_geometry_cache = None
+        self._global_rope_freq_cache = {}
 
         # layers
         self.q = nn.Linear(dim, dim)
@@ -159,8 +212,15 @@ class WanSelfAttention(nn.Module):
                 hidden_states=x)
         else:
             q, k, v = qkv_fn(x)
-            q = rope_apply(q, grid_sizes, freqs)
-            k = rope_apply(k, grid_sizes, freqs)
+            if self.block_tiled_attn_global_rope_scaling:
+                q, k = rope_apply_global_scaled(
+                    q, k, grid_sizes, freqs,
+                    self.block_tiled_attn_max_relative_y,
+                    self.block_tiled_attn_max_relative_x,
+                    self._global_rope_freq_cache)
+            else:
+                q = rope_apply(q, grid_sizes, freqs)
+                k = rope_apply(k, grid_sizes, freqs)
             x = flash_attention(
                 q=q,
                 k=k,
@@ -781,7 +841,8 @@ class WanAttentionBlock(nn.Module):
             grid_sizes(Tensor): Shape [B, 3], the second dimension contains (F, H, W)
             freqs(Tensor): Rope freqs, shape [1024, C / num_heads / 2]
         """
-        if not self.self_attn.block_tiled_attn_enabled:
+        if (not self.self_attn.block_tiled_attn_enabled
+                and not self.self_attn.block_tiled_attn_global_rope_scaling):
             return self._forward_upstream(
                 x, e, seq_lens, grid_sizes, freqs, context, context_lens)
 

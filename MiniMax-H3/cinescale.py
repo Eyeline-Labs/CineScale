@@ -1,8 +1,9 @@
-"""Two-stage, spatial-only CineScale inference for MiniMax-H3 text-to-video.
+"""Spatial-only CineScale inference for MiniMax-H3 text-to-video.
 
 Requires the pinned Diffusers H3 build in requirements.txt. The Wan pipeline is
-independent of this driver. H3 audio is retained from the base pass, or sampled
-jointly with the refinement when an external video supplies the base latent.
+independent of this driver. The direct-noise mode generates at the requested
+resolution without a native-resolution base pass; the other modes retain their
+existing base-video/refinement behavior.
 """
 
 import argparse
@@ -333,6 +334,8 @@ def main():
     parser.add_argument("--ckpt_dir", default="MiniMax-H3")
     parser.add_argument("--prompt", required=True)
     parser.add_argument("--input_video")
+    parser.add_argument("--direct_noise", action="store_true",
+                        help="Generate from fresh noise at the requested size; skip native base generation.")
     parser.add_argument("--size", type=parse_size, required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--seed", type=int, default=42)
@@ -344,6 +347,8 @@ def main():
     parser.add_argument("--shard_weights", action="store_true",
                         help="Shard H3 transformer weights with tensor parallelism under torchrun.")
     args = parser.parse_args()
+    if args.direct_noise and args.input_video:
+        parser.error("--direct_noise cannot be combined with --input_video")
 
     from diffusers import ComponentsManager, ModularPipeline
     from diffusers.utils.export_utils import encode_video
@@ -375,7 +380,7 @@ def main():
         # Encode prompts before loading the sharded transformer. This keeps
         # Qwen's full weights off the GPU during video denoising.
         states = [conditioner(prompt=args.prompt)
-                  for _ in range(1 if args.input_video else 2)]
+                  for _ in range(1 if args.input_video or args.direct_noise else 2)]
         del conditioner, text_manager
         gc.collect()
         torch.cuda.empty_cache()
@@ -433,7 +438,7 @@ def main():
                                                pipe.pixel_std, encode_seed=args.seed)
             if not args.shard_weights:
                 pipe.vae.to("cpu")
-    else:
+    elif not args.direct_noise:
         base = generate(height=BASE_HEIGHT, width=BASE_WIDTH,
                         num_frames=args.num_frames, num_inference_steps=args.sample_steps,
                         generator=generator, output=["latents", "audio_latents"])
@@ -443,40 +448,50 @@ def main():
     if (width, height) != args.size and (not args.shard_weights or dist.get_rank() == 0):
         print(f"Using internal H3 canvas {width}x{height}; cropping output to "
               f"{output_width}x{output_height}", flush=True)
-    target = resize_video_latent_spatial(base_latent, width, height)
-    if target.shape[2] != base_latent.shape[2]:
-        raise RuntimeError("Temporal latent dimension changed during spatial resize")
-
     tile_h, tile_w, halo_h, halo_w = training_tile_geometry()
     tiled = SpatialTiledAttention(
         pipe.transformer, height, width,
         tile_h, tile_w, halo_h, halo_w)
-    with refinement_schedulers(pipe, args.sample_steps,
-                               args.round_noise_steps, audio_latents is not None):
-        # Construct the exact scheduler sigma before the pipeline resets it.
-        pipe.scheduler.set_timesteps(args.sample_steps, device=target.device)
-        sigma = pipe.scheduler.sigmas[0].to(target.device)
-        noise = torch.randn(target.shape, generator=generator, dtype=torch.float32)
-        noisy = (1 - sigma) * target.float() + sigma * noise.to(target.device)
-        if audio_latents is not None:
-            pipe.audio_scheduler.set_timesteps(args.sample_steps, device=target.device)
-            audio_sigma = pipe.audio_scheduler.sigmas[0].to(target.device)
-            audio_noise = torch.randn(
-                audio_latents.shape, generator=generator, dtype=torch.float32
-            ).to(target.device)
-            audio_latents = (
-                (1 - audio_sigma) * audio_latents.to(target.device).float()
-                + audio_sigma * audio_noise
-            ).to(audio_latents.dtype)
-        # The wrapper has already selected the suffix; the pipeline resets it
-        # to the same schedule when generation begins.
+    if args.direct_noise:
+        # No latent is supplied: H3 initializes video and audio from fresh
+        # random noise and runs the complete schedule at the requested size.
         with tiled:
             result = generate(height=height, width=width,
-                              num_frames=args.num_frames, num_inference_steps=args.sample_steps,
-                              latents=noisy, audio_latents=audio_latents,
+                              num_frames=args.num_frames,
+                              num_inference_steps=args.sample_steps,
                               generator=generator,
                               output_type="pil",
                               output=["videos", "audio", "sampling_rate"])
+    else:
+        target = resize_video_latent_spatial(base_latent, width, height)
+        if target.shape[2] != base_latent.shape[2]:
+            raise RuntimeError("Temporal latent dimension changed during spatial resize")
+        with refinement_schedulers(pipe, args.sample_steps,
+                                   args.round_noise_steps, audio_latents is not None):
+            # Construct the exact scheduler sigma before the pipeline resets it.
+            pipe.scheduler.set_timesteps(args.sample_steps, device=target.device)
+            sigma = pipe.scheduler.sigmas[0].to(target.device)
+            noise = torch.randn(target.shape, generator=generator, dtype=torch.float32)
+            noisy = (1 - sigma) * target.float() + sigma * noise.to(target.device)
+            if audio_latents is not None:
+                pipe.audio_scheduler.set_timesteps(args.sample_steps, device=target.device)
+                audio_sigma = pipe.audio_scheduler.sigmas[0].to(target.device)
+                audio_noise = torch.randn(
+                    audio_latents.shape, generator=generator, dtype=torch.float32
+                ).to(target.device)
+                audio_latents = (
+                    (1 - audio_sigma) * audio_latents.to(target.device).float()
+                    + audio_sigma * audio_noise
+                ).to(audio_latents.dtype)
+            # The wrapper has already selected the suffix; the pipeline resets it
+            # to the same schedule when generation begins.
+            with tiled:
+                result = generate(height=height, width=width,
+                                  num_frames=args.num_frames, num_inference_steps=args.sample_steps,
+                                  latents=noisy, audio_latents=audio_latents,
+                                  generator=generator,
+                                  output_type="pil",
+                                  output=["videos", "audio", "sampling_rate"])
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     if not args.shard_weights or dist.get_rank() == 0:

@@ -484,7 +484,8 @@ def set_block_tiled_self_attention(model, enabled, tile_height, tile_width,
                                    global_rope_threshold_x,
                                    max_relative_y=44,
                                    max_relative_x=79,
-                                   compress_rope=True):
+                                   compress_rope=True,
+                                   global_rope_scaling=False):
     if enabled and min(tile_height, tile_width) <= 0:
         raise ValueError(
             "Block tiled self-attention tile must be positive."
@@ -523,6 +524,8 @@ def set_block_tiled_self_attention(model, enabled, tile_height, tile_width,
             block.self_attn.block_tiled_attn_max_relative_y = max_relative_y
             block.self_attn.block_tiled_attn_max_relative_x = max_relative_x
             block.self_attn.block_tiled_attn_compress_rope = compress_rope
+            block.self_attn.block_tiled_attn_global_rope_scaling = (
+                global_rope_scaling)
 
     for _, dit_model in unique_dit_models(model):
         set_model_block_tiling(dit_model)
@@ -1164,15 +1167,17 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
         onload_dit_models(model)
 
     def configure_block_tiled_attention(enabled):
+        global_rope_scaling = args.global_rope_scaling
         set_block_tiled_self_attention(
             model,
-            enabled,
+            enabled and not global_rope_scaling,
             attention_tile_height,
             attention_tile_width,
             global_rope_threshold_y,
             global_rope_threshold_x,
             ar_max_relative_y,
-            ar_max_relative_x)
+            ar_max_relative_x,
+            global_rope_scaling=global_rope_scaling)
 
     full_restart = args.round_noise_steps == sample_steps
     video_metadata = {}
@@ -1274,7 +1279,9 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
         "training_reference_size": MODEL_VARIANTS[args.model_variant]["training_reference_size"],
         "input_frame_count": video_metadata.get("input_frame_count", frame_num),
         "model_variant": args.model_variant,
-        "block_tiled_self_attn": args.block_tiled_self_attn,
+        "block_tiled_self_attn": (
+            args.block_tiled_self_attn and not args.global_rope_scaling),
+        "global_rope_scaling": args.global_rope_scaling,
         "block_tiled_self_attn_tile_size": (
             attention_tile_height,
             attention_tile_width),
@@ -1499,6 +1506,13 @@ def parse_args():
         type=float,
         default=None,
         help="Vertical per-side uncompressed band in tokens. Defaults to 20% of the training-reference token height.")
+    parser.add_argument(
+        "--global_rope_scaling",
+        action="store_true",
+        help="Ablation: during high-resolution refinement, uniformly scale "
+        "the full spatial RoPE coordinates for queries and keys so each "
+        "target-grid axis span is capped at its training-reference span. "
+        "Uses standard full-sequence attention instead of query tiling.")
     parser.add_argument("--base_seed", type=int, default=-1)
     parser.add_argument("--device_id", type=int, default=0)
     parser.add_argument("--rank", type=int, default=0)
