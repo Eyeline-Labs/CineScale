@@ -7,7 +7,9 @@ PROMPTS_JSON="${PROMPTS_JSON:-}"
 OUTPUT_ROOT="${OUTPUT_ROOT:-${SCRIPT_DIR}/cinescale_outputs}"
 BASE_SEED="${BASE_SEED:-42}"
 SKIP_EXISTING="${SKIP_EXISTING:-true}"
-GENERATION_MODE="${GENERATION_MODE:-base_refine}"
+# Start each target resolution from fresh noise by default. Set
+# GENERATION_MODE=base_refine explicitly to restore the low-res base workflow.
+GENERATION_MODE="${GENERATION_MODE:-direct_noise}"
 START_RESOLUTION="${START_RESOLUTION:-1920*1080}"
 GPU_IDS="${GPU_IDS:-0}"
 NPROC_PER_NODE="${NPROC_PER_NODE:-1}"

@@ -485,7 +485,11 @@ def set_block_tiled_self_attention(model, enabled, tile_height, tile_width,
                                    max_relative_y=44,
                                    max_relative_x=79,
                                    compress_rope=True,
-                                   global_rope_scaling=False):
+                                   global_rope_scaling=False,
+                                   ntk_rope_scaling=False):
+    if global_rope_scaling and ntk_rope_scaling:
+        raise ValueError(
+            "--global_rope_scaling and --ntk_rope_scaling are mutually exclusive.")
     if enabled and min(tile_height, tile_width) <= 0:
         raise ValueError(
             "Block tiled self-attention tile must be positive."
@@ -526,6 +530,8 @@ def set_block_tiled_self_attention(model, enabled, tile_height, tile_width,
             block.self_attn.block_tiled_attn_compress_rope = compress_rope
             block.self_attn.block_tiled_attn_global_rope_scaling = (
                 global_rope_scaling)
+            block.self_attn.block_tiled_attn_ntk_rope_scaling = (
+                ntk_rope_scaling)
 
     for _, dit_model in unique_dit_models(model):
         set_model_block_tiling(dit_model)
@@ -1168,16 +1174,18 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
 
     def configure_block_tiled_attention(enabled):
         global_rope_scaling = args.global_rope_scaling
+        ntk_rope_scaling = args.ntk_rope_scaling
         set_block_tiled_self_attention(
             model,
-            enabled and not global_rope_scaling,
+            enabled and not (global_rope_scaling or ntk_rope_scaling),
             attention_tile_height,
             attention_tile_width,
             global_rope_threshold_y,
             global_rope_threshold_x,
             ar_max_relative_y,
             ar_max_relative_x,
-            global_rope_scaling=global_rope_scaling)
+            global_rope_scaling=global_rope_scaling,
+            ntk_rope_scaling=ntk_rope_scaling)
 
     full_restart = args.round_noise_steps == sample_steps
     video_metadata = {}
@@ -1268,6 +1276,21 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
                 "Generated prompt base at %s, then latent-resized to %s",
                 prompt_base_size, resize_metadata["size"])
 
+    ntk_rope_factors = None
+    if args.ntk_rope_scaling:
+        target_token_h = clean_latent.shape[-2] // cfg.patch_size[1]
+        target_token_w = clean_latent.shape[-1] // cfg.patch_size[2]
+        ntk_rope_factors = {
+            "height": max(1.0, float(target_token_h - 1) /
+                          max(ar_max_relative_y, 1)),
+            "width": max(1.0, float(target_token_w - 1) /
+                         max(ar_max_relative_x, 1)),
+        }
+        if is_main_process():
+            logging.info(
+                "NTK-aware spatial RoPE factors: height=%.6f, width=%.6f",
+                ntk_rope_factors["height"], ntk_rope_factors["width"])
+
     metadata = {
         **resize_metadata,
         "input_mode": "video" if args.input_video is not None else "prompt",
@@ -1280,8 +1303,11 @@ def run(args, model, cfg, prompt, output_latent, prompt_index):
         "input_frame_count": video_metadata.get("input_frame_count", frame_num),
         "model_variant": args.model_variant,
         "block_tiled_self_attn": (
-            args.block_tiled_self_attn and not args.global_rope_scaling),
+            args.block_tiled_self_attn and not (
+                args.global_rope_scaling or args.ntk_rope_scaling)),
         "global_rope_scaling": args.global_rope_scaling,
+        "ntk_rope_scaling": args.ntk_rope_scaling,
+        "ntk_rope_factors": ntk_rope_factors,
         "block_tiled_self_attn_tile_size": (
             attention_tile_height,
             attention_tile_width),
@@ -1506,13 +1532,21 @@ def parse_args():
         type=float,
         default=None,
         help="Vertical per-side uncompressed band in tokens. Defaults to 20% of the training-reference token height.")
-    parser.add_argument(
+    rope_scaling_group = parser.add_mutually_exclusive_group()
+    rope_scaling_group.add_argument(
         "--global_rope_scaling",
         action="store_true",
         help="Ablation: during high-resolution refinement, uniformly scale "
         "the full spatial RoPE coordinates for queries and keys so each "
         "target-grid axis span is capped at its training-reference span. "
         "Uses standard full-sequence attention instead of query tiling.")
+    rope_scaling_group.add_argument(
+        "--ntk_rope_scaling",
+        action="store_true",
+        help="Ablation: use NTK-aware spatial RoPE base scaling during "
+        "high-resolution refinement. The height and width factors are derived "
+        "from the target token-grid spans relative to the model's training "
+        "reference grid. Uses full-sequence attention instead of query tiling.")
     parser.add_argument("--base_seed", type=int, default=-1)
     parser.add_argument("--device_id", type=int, default=0)
     parser.add_argument("--rank", type=int, default=0)

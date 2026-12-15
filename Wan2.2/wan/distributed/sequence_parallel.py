@@ -4,7 +4,8 @@ import torch.cuda.amp as amp
 import math
 
 from ..modules.model import (sinusoidal_embedding_1d,
-                             _scaled_rope_axis_freqs)
+                             _scaled_rope_axis_freqs,
+                             _ntk_scaled_rope_axis_freqs)
 from .ulysses import (distributed_attention,
                       distributed_attention_with_prepared_kv,
                       prepare_kv_for_distributed_attention)
@@ -27,7 +28,8 @@ def pad_freqs(original_tensor, target_len):
 @torch.amp.autocast('cuda', enabled=False)
 def rope_apply(x, grid_sizes, freqs, chunk_size=4096,
                global_max_relative_y=None, global_max_relative_x=None,
-               global_freq_cache=None):
+               global_freq_cache=None, ntk_max_relative_y=None,
+               ntk_max_relative_x=None, ntk_freq_cache=None):
     """
     x:          [B, L, N, C].
     grid_sizes: [B, 3].
@@ -52,6 +54,19 @@ def rope_apply(x, grid_sizes, freqs, chunk_size=4096,
                     _scaled_rope_axis_freqs(freqs[1], h, scale_y),
                     _scaled_rope_axis_freqs(freqs[2], w, scale_x))
                 global_freq_cache[cache_key] = scaled_axes
+            freq_y, freq_x = scaled_axes
+        elif ntk_max_relative_y is not None:
+            factor_y = max(1.0, float(h - 1) / max(ntk_max_relative_y, 1))
+            factor_x = max(1.0, float(w - 1) / max(ntk_max_relative_x, 1))
+            cache_key = (h, w, str(freqs[0].device), factor_y, factor_x)
+            scaled_axes = ntk_freq_cache.get(cache_key)
+            if scaled_axes is None:
+                scaled_axes = (
+                    _ntk_scaled_rope_axis_freqs(
+                        freqs[1], h, factor_y),
+                    _ntk_scaled_rope_axis_freqs(
+                        freqs[2], w, factor_x))
+                ntk_freq_cache[cache_key] = scaled_axes
             freq_y, freq_x = scaled_axes
 
         # Precompute multipliers. Keep the original complex128 frequencies for
@@ -188,6 +203,8 @@ def sp_dit_forward(
             getattr(block.self_attn, "block_tiled_attn_enabled", False)
             or getattr(block.self_attn,
                        "block_tiled_attn_global_rope_scaling", False)
+            or getattr(block.self_attn,
+                       "block_tiled_attn_ntk_rope_scaling", False)
             for block in self.blocks):
         return _sp_dit_forward_upstream(self, x, t, context, seq_len, y)
 
@@ -310,6 +327,17 @@ def sp_attn_forward(self, x, seq_lens, grid_sizes, freqs, dtype=torch.bfloat16):
                 global_max_relative_y=self.block_tiled_attn_max_relative_y,
                 global_max_relative_x=self.block_tiled_attn_max_relative_x,
                 global_freq_cache=self._global_rope_freq_cache)
+        elif getattr(self, "block_tiled_attn_ntk_rope_scaling", False):
+            q = rope_apply(
+                q, grid_sizes, freqs,
+                ntk_max_relative_y=self.block_tiled_attn_max_relative_y,
+                ntk_max_relative_x=self.block_tiled_attn_max_relative_x,
+                ntk_freq_cache=self._ntk_rope_freq_cache)
+            k = rope_apply(
+                k, grid_sizes, freqs,
+                ntk_max_relative_y=self.block_tiled_attn_max_relative_y,
+                ntk_max_relative_x=self.block_tiled_attn_max_relative_x,
+                ntk_freq_cache=self._ntk_rope_freq_cache)
         else:
             q = rope_apply(q, grid_sizes, freqs)
             k = rope_apply(k, grid_sizes, freqs)

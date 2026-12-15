@@ -76,6 +76,36 @@ def _scaled_rope_axis_freqs(freq_axis, length, scale):
     return torch.polar(torch.ones_like(phases), phases)
 
 
+def _ntk_scaled_rope_axis_freqs(freq_axis, length, factor):
+    """Build NTK-aware axis phases for a target/reference span ratio.
+
+    This is the static NTK-aware base-scaling form: the highest-frequency
+    rotary pair is unchanged, while progressively lower-frequency pairs are
+    scaled so the lowest frequency approaches linear interpolation by
+    ``factor``.
+    """
+    phase_step = torch.angle(freq_axis[1] * freq_axis[0].conj())
+    if factor <= 1.0:
+        return freq_axis[:length]
+
+    axis_dim = 2 * phase_step.numel()
+    if axis_dim <= 2:
+        raise ValueError("NTK RoPE scaling needs at least two rotary pairs per axis.")
+    band = torch.arange(
+        phase_step.numel(), device=freq_axis.device,
+        dtype=phase_step.dtype)
+    # For rotary pair i, changing the base scales its frequency by
+    # factor ** (-2*i/(axis_dim-2)).
+    scaled_step = phase_step / torch.pow(
+        torch.as_tensor(factor, device=freq_axis.device,
+                        dtype=phase_step.dtype),
+        2.0 * band / (axis_dim - 2))
+    positions = torch.arange(
+        length, device=freq_axis.device, dtype=phase_step.dtype)
+    phases = torch.outer(positions, scaled_step)
+    return torch.polar(torch.ones_like(phases), phases)
+
+
 @torch.amp.autocast('cuda', enabled=False)
 def rope_apply_global_scaled(q, k, grid_sizes, freqs, max_relative_y,
                              max_relative_x, cache):
@@ -98,6 +128,44 @@ def rope_apply_global_scaled(q, k, grid_sizes, freqs, max_relative_y,
             scaled_axes = (
                 _scaled_rope_axis_freqs(freq_y, h, scale_y),
                 _scaled_rope_axis_freqs(freq_x, w, scale_x))
+            cache[cache_key] = scaled_axes
+        scaled_y, scaled_x = scaled_axes
+        freqs_i = torch.cat([
+            freq_t[:f].view(f, 1, 1, -1).expand(f, h, w, -1),
+            scaled_y.view(1, h, 1, -1).expand(f, h, w, -1),
+            scaled_x.view(1, 1, w, -1).expand(f, h, w, -1),
+        ], dim=-1).reshape(seq_len, 1, -1)
+
+        def apply_one(x):
+            x_complex = torch.view_as_complex(
+                x[i, :seq_len].to(torch.float64).reshape(
+                    seq_len, n, -1, 2))
+            rotated = torch.view_as_real(x_complex * freqs_i).flatten(2)
+            return torch.cat([rotated, x[i, seq_len:]])
+
+        output_q.append(apply_one(q))
+        output_k.append(apply_one(k))
+    return torch.stack(output_q).float(), torch.stack(output_k).float()
+
+
+@torch.amp.autocast('cuda', enabled=False)
+def rope_apply_ntk_scaled(q, k, grid_sizes, freqs, max_relative_y,
+                          max_relative_x, cache):
+    """Apply NTK-aware spatial RoPE base scaling to full Q and K sequences."""
+    n, c = q.size(2), q.size(3) // 2
+    freq_t, freq_y, freq_x = freqs.split(
+        [c - 2 * (c // 3), c // 3, c // 3], dim=1)
+    output_q, output_k = [], []
+    for i, (f, h, w) in enumerate(grid_sizes.tolist()):
+        seq_len = f * h * w
+        factor_y = max(1.0, float(h - 1) / max(max_relative_y, 1))
+        factor_x = max(1.0, float(w - 1) / max(max_relative_x, 1))
+        cache_key = (h, w, str(freqs.device), factor_y, factor_x)
+        scaled_axes = cache.get(cache_key)
+        if scaled_axes is None:
+            scaled_axes = (
+                _ntk_scaled_rope_axis_freqs(freq_y, h, factor_y),
+                _ntk_scaled_rope_axis_freqs(freq_x, w, factor_x))
             cache[cache_key] = scaled_axes
         scaled_y, scaled_x = scaled_axes
         freqs_i = torch.cat([
@@ -169,6 +237,7 @@ class WanSelfAttention(nn.Module):
         self.block_tiled_attn_enabled = False
         self.block_tiled_attn_compress_rope = True
         self.block_tiled_attn_global_rope_scaling = False
+        self.block_tiled_attn_ntk_rope_scaling = False
         self.block_tiled_attn_tile_h = 0
         self.block_tiled_attn_tile_w = 0
         self.block_tiled_attn_global_rope_threshold = 24.0
@@ -178,6 +247,7 @@ class WanSelfAttention(nn.Module):
         self.block_tiled_attn_max_relative_x = 79
         self._cinescale_tile_geometry_cache = None
         self._global_rope_freq_cache = {}
+        self._ntk_rope_freq_cache = {}
 
         # layers
         self.q = nn.Linear(dim, dim)
@@ -218,6 +288,12 @@ class WanSelfAttention(nn.Module):
                     self.block_tiled_attn_max_relative_y,
                     self.block_tiled_attn_max_relative_x,
                     self._global_rope_freq_cache)
+            elif self.block_tiled_attn_ntk_rope_scaling:
+                q, k = rope_apply_ntk_scaled(
+                    q, k, grid_sizes, freqs,
+                    self.block_tiled_attn_max_relative_y,
+                    self.block_tiled_attn_max_relative_x,
+                    self._ntk_rope_freq_cache)
             else:
                 q = rope_apply(q, grid_sizes, freqs)
                 k = rope_apply(k, grid_sizes, freqs)
@@ -842,7 +918,8 @@ class WanAttentionBlock(nn.Module):
             freqs(Tensor): Rope freqs, shape [1024, C / num_heads / 2]
         """
         if (not self.self_attn.block_tiled_attn_enabled
-                and not self.self_attn.block_tiled_attn_global_rope_scaling):
+                and not self.self_attn.block_tiled_attn_global_rope_scaling
+                and not self.self_attn.block_tiled_attn_ntk_rope_scaling):
             return self._forward_upstream(
                 x, e, seq_lens, grid_sizes, freqs, context, context_lens)
 
